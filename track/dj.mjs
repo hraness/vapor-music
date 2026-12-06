@@ -161,7 +161,13 @@ export function planTransition(outgoing, incoming, {at, leadSeconds = 1.25}) {
   }
   // Distant harmonies and different clocks can trade a rhythmic tail instead
   // of layering bass lines. A written drop/stop keeps its sharp arrival.
-  const start = outgoingCues[0]?.at ?? Math.max(at, Math.min(earliest, outgoing.seconds - .12));
+  // In a very long measure the next bar can be minutes away. Use a meter beat
+  // for the tail instead of keeping the submitted track waiting for that bar.
+  const atLead = sectionAt(outgoing, earliest);
+  const meterBeat = 60 / atLead.tempo * 4 / outgoing.track.meter[1];
+  const nextBeat = Math.min(atLead.end, atLead.start + Math.ceil((earliest - atLead.start - eps) / meterBeat) * meterBeat);
+  const quantized = outgoingCues[0]?.at ?? (nextBeat < outgoing.seconds - .12 ? nextBeat : null);
+  const start = quantized ?? Math.max(at, Math.min(earliest, outgoing.seconds - .12));
   const section = sectionAt(outgoing, start), bpm = section.tempo, beat = 60 / bpm;
   const room = Math.min(outgoing.seconds - start, incoming.seconds - first.at);
   if (!(room > eps)) throw new RangeError('No remaining audio for a transition');
@@ -169,7 +175,7 @@ export function planTransition(outgoing, incoming, {at, leadSeconds = 1.25}) {
   const ending = Math.abs(start - section.start) < eps ? previous?.into : undefined;
   const drop = /(?:^|\.)(?:drop|stop)\d*(?:\.|$)/.test(ending ?? '');
   if (best && !drop) return best;
-  const echo = !drop && outgoingCues.length > 0 && room >= Math.max(.3, Math.min(1.5 * beat, 2)) &&
+  const echo = !drop && quantized !== null && room >= Math.max(.3, Math.min(1.5 * beat, 2)) &&
     audible(soundingOut, Math.max(0, start - beat), beat * 2);
   return {version: 1, strategy: echo ? 'echo' : 'cut', at: start,
     duration: echo ? Math.min(2 * beat, 2, room) : Math.min(.12, beat / 4, room),

@@ -47,6 +47,10 @@ test('tempo, harmony and meter clashes get a rhythmic tail; a written drop and r
   }
   const drop = play(set.replace('bars:8','bars:2') + ';into:drop/B=Intro;into:none');
   for (const target of [set, altered[0]]) assert.equal(planTransition(drop, play(target), {at:3.8,leadSeconds:.1}).strategy, 'cut');
+  const longMeter = play(set.replace('tempo=120','tempo=20/meter=24.2'));
+  const long = planTransition(longMeter, play(altered[0]), {at:1.5});
+  assert.equal(long.strategy, 'echo');
+  assert.equal(long.at, 6);
   const late = planTransition(outgoing, play(altered[0]), {at:outgoing.seconds - .04});
   assert.equal(late.strategy, 'cut');
   assert.ok(late.duration > 0 && late.at >= outgoing.seconds - .04 && late.at + late.duration <= outgoing.seconds);
