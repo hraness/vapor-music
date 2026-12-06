@@ -8,13 +8,25 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
-  publish:
-    name: Verify and publish to npm
+  release:
+    name: Verify and publish GitHub Release
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      id-token: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      integrity: ${{ steps.distribution.outputs.integrity }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
@@ -50,28 +62,73 @@ jobs:
           npm pack --ignore-scripts --pack-destination release
           (cd release && sha256sum vapor-music-*.tgz > SHA256SUMS.txt)
 
-      - name: Publish to npm (Trusted Publisher OIDC)
-        env:
-          PKG_VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          if npm view "vapor-music@${PKG_VERSION}" version >/dev/null 2>&1; then
-            echo "vapor-music@${PKG_VERSION} is already published on npm; skipping."
-          else
-            npm publish ./release/vapor-music-*.tgz --access public --provenance --ignore-scripts
-          fi
-
-      - name: Ensure GitHub Release exists
+      - name: Publish and verify canonical release
+        id: distribution
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "GitHub Release ${RELEASE_TAG} already exists; skipping."
-          else
-            gh release create "$RELEASE_TAG" \
-              --target "$GITHUB_SHA" \
-              --title "Vapor Music ${RELEASE_TAG}" \
-              --generate-notes \
-              ./release/vapor-music-*.tgz \
-              ./release/SHA256SUMS.txt
+          asset="vapor-music-${PKG_VERSION}.tgz"
+          tag_ref="refs/tags/$RELEASE_TAG"
+          remote_tag="$(git ls-remote --refs origin "$tag_ref")"
+          if [ -z "$remote_tag" ]; then
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$tag_ref" -f sha="$GITHUB_SHA" >/dev/null
           fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --title "Vapor Music $RELEASE_TAG" \
+              --generate-notes --verify-tag --draft "./release/$asset" ./release/SHA256SUMS.txt
+          fi
+
+          draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"
+          if [ "$draft" = true ]; then
+            uploaded="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+            for file in "$asset" SHA256SUMS.txt; do
+              if ! printf '%s\n' "$uploaded" | grep -Fxq "$file"; then
+                gh release upload "$RELEASE_TAG" "./release/$file"
+              fi
+            done
+          fi
+
+          gh release download "$RELEASE_TAG" --pattern "$asset" --pattern SHA256SUMS.txt --dir canonical
+          cmp "./release/$asset" "canonical/$asset"
+          cmp release/SHA256SUMS.txt canonical/SHA256SUMS.txt
+          (cd canonical && sha256sum -c SHA256SUMS.txt)
+          if [ "$draft" = true ]; then
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh release view "$RELEASE_TAG" --json isImmutable --jq .isImmutable)" = true
+          echo "integrity=sha512-$(openssl dgst -sha512 -binary "canonical/$asset" | openssl base64 -A)" >> "$GITHUB_OUTPUT"
+
+  npm:
+    name: Mirror verified release to npm
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Publish exact GitHub Release bytes with Trusted Publishing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          PKG_VERSION: ${{ needs.release.outputs.version }}
+          EXPECTED_INTEGRITY: ${{ needs.release.outputs.integrity }}
+        run: |
+          asset="vapor-music-${PKG_VERSION}.tgz"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset"
+          test "sha512-$(openssl dgst -sha512 -binary "$asset" | openssl base64 -A)" = "$EXPECTED_INTEGRITY"
+          npm_ref="vapor-music@$PKG_VERSION"
+          if ! npm view "$npm_ref" version >/dev/null 2>&1; then
+            npm publish "./$asset" --access public --provenance --ignore-scripts
+          fi
+          test "$(npm view "$npm_ref" dist.integrity)" = "$EXPECTED_INTEGRITY"
