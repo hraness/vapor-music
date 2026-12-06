@@ -1,8 +1,10 @@
 import {styles, styleNames} from './styles.mjs';
 import {writeLine} from './melody.mjs';
+import {writeEnding} from './transitions.mjs';
 import {parseKey, parseChord} from '../track/theory.mjs';
 import {parseTrack, formatTrack, version} from '../track/parse.mjs';
 import {readChords} from '../track/clips.mjs';
+import {lane as laneId} from '../track/catalog.mjs';
 
 // The generator writes a complete score in the open language from a style
 // recipe and a seed. Everything it decides ends up as text in the URL, so
@@ -70,7 +72,7 @@ export function generate({style = styleNames[0], with: cross = null, seed = 1, k
   const home = r.pick(colour.chords), away = r.pick(colour.bridge);
   const barsOf = text => Math.max(4, readChords(text).length);
   const chordsFor = text => { const bars = readChords(text); return Array.from({length: barsOf(text)}, (_, i) => parseChord(bars[i % bars.length][0].symbol, trackKey)); };
-  const drums = band.some(p => p.id === 'drums');
+  const drums = band.find(p => p.id === 'drums');
 
   // Lines are written once against each progression so a part keeps its tune whenever the harmony returns.
   const written = new Map();
@@ -91,13 +93,23 @@ export function generate({style = styleNames[0], with: cross = null, seed = 1, k
   };
   const quiet = band.filter(p => p.in.includes('i')).length, breakable = band.filter(p => p.in.includes('k')).length;
   const scenes = [];
-  if (quiet) scenes.push(scene('Intro', 'i', home, {into: drums ? 'build' : 'rise'}));
-  scenes.push(scene('A', 'g', home, {into: drums ? 'fill' : 'none'}));
-  scenes.push(scene('B', 'b', away, {into: drums ? 'fill' : 'crash'}, 1));
-  if (breakable) scenes.push(scene('Break', 'k', home, {energy: '55', into: drums ? 'build2' : 'rise'}));
-  scenes.push(scene('Peak', 'p', home, {energy: '100', into: drums ? 'fill' : 'crash'}));
+  const add = (name, where, progression, next, extra = {}, variant = 0) => {
+    const section = scene(name, where, progression, extra, variant);
+    const sounding = drums?.in.includes(where);
+    const entering = !sounding && drums?.in.includes(next);
+    writeEnding(section.fields, r, {
+      kit: (sounding || entering) ? drums.id : null, groove: drums?.clip,
+      entering, lift: name === 'Break', repeat: name === 'A'
+    });
+    scenes.push(section);
+  };
+  if (quiet) add('Intro', 'i', home, 'g');
+  add('A', 'g', home, 'g');
+  add('B', 'b', away, 'g', {}, 1);
+  if (breakable) add('Break', 'k', home, 'p', {energy: '55'});
+  add('Peak', 'p', home, 'b', {energy: '100'});
   if (quiet) scenes.push(scene('Out', 'i', home, {into: 'fade'}));
-  lines.push(...writeScenes(scenes));
+  lines.push(...writeScenes(scenes, [], band.filter(p => p.id === 'drums' || p.id === 'perc').map(p => p.id)));
   const form = [quiet && 'Intro', 'A', 'A', 'B', 'A', breakable && 'Break', 'Peak', 'B', 'Peak', quiet && 'Out'].filter(Boolean);
   lines.push('form=' + form.join('.'));
   const text = lines.join('/');
@@ -110,31 +122,39 @@ const sceneDefaults = {into: 'none', energy: '100'};
  * Write scenes as text, each as its differences from the earlier scene it most resembles.
  * `scenes` is [{name, fields: Map(target → value)}]; a part that rests is written `.`.
  */
-export function writeScenes(scenes, earlier = []) {
-  const known = earlier.map(s => ({name: s.name, fields: new Map(s.fields)})), lines = [];
-  for (const scene of scenes) {
-    const full = [...scene.fields].filter(([key, value]) => !(value === '.' || value === sceneDefaults[key]));
-    let best = null, bestCost = full.reduce((n, [key, value]) => n + key.length + value.length + 2, 0);
+export function writeScenes(scenes, earlier = [], kitIds = []) {
+  const known = [...earlier], lines = [];
+  const kitOfLane = key => {
+    const [id, sub] = key.split('.');
+    return sub && kitIds.includes(id) && laneId(sub) ? id : null;
+  };
+  for (const {name, fields} of scenes) {
+    // A dotted lane in a playing idiom explicitly mutes that drum.
+    const full = [...fields].filter(([key, value]) => value !== sceneDefaults[key]
+      && (value !== '.' || fields.get(kitOfLane(key))?.startsWith('~')));
+    let shortest = full.map(([key, value]) => key + ':' + value).join(';');
     for (const base of known) {
-      let cost = base.name.length + 1;
-      const keys = new Set([...base.fields.keys(), ...scene.fields.keys()]);
-      for (const key of keys) {
-        const mine = scene.fields.get(key) ?? sceneDefaults[key] ?? '.', theirs = base.fields.get(key) ?? sceneDefaults[key] ?? '.';
-        if (mine !== theirs) cost += key.length + mine.length + 2;
+      const overrides = [base.name];
+      const reset = new Set(kitIds.filter(id => fields.get(id) !== base.fields.get(id)));
+      for (const key of base.fields.keys()) {
+        const kit = kitOfLane(key);
+        if (kit && !fields.has(key)) reset.add(kit);
       }
-      if (cost < bestCost) { best = base; bestCost = cost; }
+      // Writing a kit clip resets all inherited lanes. Restate the target's
+      // overrides along with it, including any deliberately silenced lane.
+      const keys = new Set([...fields.keys(), ...base.fields.keys(), ...reset]);
+      for (const key of keys) {
+        const mine = fields.get(key) ?? sceneDefaults[key] ?? '.', theirs = base.fields.get(key) ?? sceneDefaults[key] ?? '.';
+        const kit = kitOfLane(key);
+        const changed = reset.has(kit) ? fields.has(key)
+          : mine !== theirs || reset.has(key) || (kit && fields.has(key) !== base.fields.has(key));
+        if (changed) overrides.push(key + ':' + mine);
+      }
+      const line = overrides.join(';');
+      if (line.length < shortest.length) shortest = line;
     }
-    let fields;
-    if (best) {
-      fields = [best.name];
-      const keys = new Set([...scene.fields.keys(), ...best.fields.keys()]);
-      for (const key of keys) {
-        const mine = scene.fields.get(key) ?? sceneDefaults[key] ?? '.', theirs = best.fields.get(key) ?? sceneDefaults[key] ?? '.';
-        if (mine !== theirs) fields.push(key + ':' + mine);
-      }
-    } else fields = full.map(([key, value]) => key + ':' + value);
-    lines.push(scene.name + '=' + fields.join(';'));
-    known.push({name: scene.name, fields: new Map(scene.fields)});
+    lines.push(name + '=' + shortest);
+    known.push({name, fields});
   }
   return lines;
 }

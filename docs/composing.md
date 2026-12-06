@@ -73,7 +73,7 @@ Give every part one job and one register. A full arrangement has at most one of 
 - **Something changes every four or eight bars**: a part enters, a filter opens (`pad.lp:400~9000`), the arp goes up an octave (`arp.oct:1`), a fill.
 - **Contrast makes size.** A peak sounds big because the break before it was small (`energy:55`, no drums), not because it is louder.
 - **A form that works**: `Intro.A.A.B.A.Break.Peak.B.Peak.Out`. For a song: `Intro.Verse.Chorus.Verse.Chorus.Bridge.Chorus.Chorus.Out`. For ambient: three or four long scenes that differ by one layer each.
-- **Transitions**: `fill` between sections of equal energy; `build` (or `build2`, `build4`) into a peak; `rise` where there are no drums; `drop` or `stop` for a held breath; `crash` on an arrival; `fade` to end.
+- **Drum entrances.** Try letting the groove arrive on its first downbeat. To foreshadow it, quote a rim, kick or hat from that groove in the last bar of the intro, such as `drums.o:.,.,.,------6-`. A last-beat rest (`into:stop`) gives the downbeat space. Save a rolling build or a full-kit fill for a bigger change.
 
 ## Sound
 

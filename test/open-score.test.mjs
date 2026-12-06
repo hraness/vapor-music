@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseTrack, formatTrack, isOpenScore, perform, instruments, instrument, families, lanes, kitIdioms, clipIdioms, expandIdiom, readClip,
-  transitionWords, sceneChanges, formChanges, trackMidi, theory} from '../track/index.mjs';
+  transitionWords, sceneChanges, sceneFields, formChanges, trackMidi, theory} from '../track/index.mjs';
 import {patches, insertOrder, spaces, shapers} from '../audio/index.mjs';
-import {generate, surprise, evolve, styles, styleNames, moves} from '../compose/index.mjs';
+import {generate, surprise, evolve, styles, styleNames, moves, writeScenes} from '../compose/index.mjs';
 import {limits} from '../track/perform.mjs';
 import {check} from '../check.mjs';
 
@@ -147,6 +147,52 @@ test('the generator writes clean scores in every style and hybrid', () => {
     assert.deepEqual(perform(parseTrack(generate(surprise(seed)))).warnings, []);
   }
   assert.ok(Object.values(styles).every(s => s.about && s.seats.length));
+});
+
+test('drum entrances quote their groove, keep its downbeat and leave room for a bare entrance', () => {
+  const endings = new Set(), pickupLanes = new Set();
+  for (let seed = 1; seed <= 64; seed++) {
+    const track = parseTrack(generate({style: 'club', seed})), intro = sceneFields(track, 'Intro'), groove = sceneFields(track, 'A');
+    const pickup = [...intro].find(([key, value]) => key.startsWith('drums.') && value !== '.');
+    endings.add(pickup ? 'pickup' : intro.get('into') ?? 'none');
+    if (!pickup) continue;
+    const lane = pickup[0].split('.')[1];
+    pickupLanes.add(lane);
+    assert.equal(groove.has(pickup[0]), false, 'the pickup clears before the full groove');
+    const p = perform(track), end = p.sections[0].end, halfBar = 120 / track.tempo;
+    const notes = p.events.filter(e => p.parts[e.part].id === 'drums');
+    const anticipations = notes.filter(e => e.section === 0);
+    assert.ok(anticipations.length && anticipations.every(e => e.lane === lane && e.t >= end - halfBar - .02 && e.t < end));
+    assert.ok(notes.some(e => e.section === 1 && e.lane === 'k' && Math.abs(e.t - end) < .02), 'first kick is intact');
+  }
+  for (const ending of ['none', 'stop', 'pickup', 'build']) assert.ok(endings.has(ending), ending);
+  assert.ok(pickupLanes.size >= 3, 'several voices can foreshadow the groove');
+});
+
+test('scene compression preserves explicit drum mutes and restores a full groove after a pickup', () => {
+  const fields = (...extra) => new Map([['chords', 'C,F,G,C'], ['kit', '~house'], ['kit.sh', 'xx-x'], ...extra]);
+  const scenes = [
+    {name: 'A', fields: fields()},
+    {name: 'B', fields: fields(['kit.k', '.'])},
+    {name: 'C', fields: fields(['kit.s', 'r---'], ['kit.h', '.'])},
+    {name: 'D', fields: fields(['kit.s', 'r---'])}
+  ];
+  const track = parseTrack(['v19.Test', 'kit:k909', ...writeScenes(scenes, [], ['kit'])].join('/'));
+  for (const scene of scenes) assert.deepEqual(sceneFields(track, scene.name), scene.fields);
+});
+
+test('autoplay writes multiple ways back from a break using the piece’s own rhythmic palette', () => {
+  const endings = new Set(), start = 'v19.T/kit:k909/keys:piano/A=chords:C,F,G,C;kit:~deep;keys:x/Lift1=A/form=A.Lift1';
+  for (let seed = 1; seed <= 48; seed++) {
+    const step = evolve(start, {seed, choose: options => options.findIndex(o => o.move === 'Break')});
+    assert.equal(step.move, 'Break');
+    const fields = sceneFields(step.track, step.scene);
+    endings.add([...fields].some(([key, value]) => key.startsWith('kit.') && value !== '.') ? 'pickup' : fields.get('into') ?? 'none');
+    assert.deepEqual(perform(step.track).warnings, []);
+    const quiet = parseTrack(generate({style: 'jazz', seed}));
+    assert.ok(!quiet.scenes.some(scene => sceneFields(quiet, scene.name).get('into')?.startsWith('build')), 'brush and swing grooves keep their acoustic palette');
+  }
+  for (const ending of ['none', 'pickup', 'build2']) assert.ok(endings.has(ending), ending);
 });
 
 test('evolving appends one scene, keeps everything already written, and follows the arc', () => {
