@@ -32,7 +32,7 @@ const plan = planTransition(outgoing, incoming, {at: playback.time, leadSeconds:
 const result = await playback.transition(next, plan);
 ```
 
-`djContext(score, performance, at)` returns a version 1 JSON object. Times are seconds. `bar` counts from one across the performed form. `energy` ranges from 0 to 100 and measures note attacks and their velocities in the current bar. `key` uses score syntax, `chord` is a display name, `meter` is the time signature and `parts` lists the names of parts with clips in the scene. The snapshot includes the entire compact `score`, `title`, `at`, `seconds` (piece duration), `scene` and `tempo`. A player can attach `sessionId` for submissions. The TypeScript interfaces are exported from the same module.
+`djContext(score, performance, at)` returns a version 1 JSON object. Times are seconds. `bar` counts from one across the performed form. `energy` ranges from 0 to 100 and measures note attacks and their velocities in the current bar. `key` uses score syntax, `chord` is a display name, `meter` is the time signature and `parts` lists the names of parts with clips in the scene. The snapshot includes the entire compact `score`, `title`, `at`, `seconds` (piece duration), `scene` and `tempo`. A player can attach `sessionId` for submissions. The TypeScript interfaces are exported from the same module. The packaged JSON Schema at `vapor-music/dj/schema` describes version 1 context, submission and transition objects.
 
 `generateForContext(context, options)` writes in the active scene’s key and tempo and the score’s meter using the normal composer. Style, cross-style, seed and title are optional. An agent can also compose the incoming score from scratch.
 

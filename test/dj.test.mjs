@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {check} from '../check.mjs';
 import {djContext, generateForContext, planTransition, submissionURL, readSubmission} from 'vapor-music/dj';
@@ -124,4 +125,19 @@ test('agent can compose from a brief then print an idempotent submission; an off
     assert.equal(link.stdout,cli(['submit',composed.stdout.trim(),'--session',ctx.sessionId,'--id','take-29','--mix','lofi']).stdout);
     assert.equal(cli(['dj-context',set,'--at','NaN']).status,1);
   } finally { await rm(dir, {recursive:true,force:true}); }
+});
+
+
+test('the packaged versioned schema names each public contract and its required output fields', () => {
+  const schema = createRequire(import.meta.url)('vapor-music/dj/schema');
+  const performance = play(set);
+  const examples = {context:djContext(set,performance,0),transition:planTransition(performance,performance,{at:0}),
+    submission:readSubmission(submissionURL(set,{sessionId:'studio',requestId:'one'}))};
+  assert.deepEqual(schema.oneOf.map(ref => ref.$ref.split('/').at(-1)).sort(), Object.keys(examples).sort());
+  for (const [key, value] of Object.entries(examples)) {
+    const type = schema.$defs[key];
+    assert.equal(type.properties.version.const, value.version);
+    assert.ok(type.required.every(field => Object.hasOwn(value,field)), key);
+    assert.ok(Object.keys(value).every(field => Object.hasOwn(type.properties,field)), key);
+  }
 });

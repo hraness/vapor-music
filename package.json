@@ -26,6 +26,7 @@
       "types": "./track/dj.d.mts",
       "import": "./track/dj.mjs"
     },
+    "./dj/schema": "./track/dj-v1.schema.json",
     "./audio": "./audio/index.mjs",
     "./compose": "./compose/index.mjs",
     "./play": "./audio/play.mjs",
