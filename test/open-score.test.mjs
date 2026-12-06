@@ -179,6 +179,10 @@ test('scene compression preserves explicit drum mutes and restores a full groove
   ];
   const track = parseTrack(['v19.Test', 'kit:k909', ...writeScenes(scenes, [], ['kit'])].join('/'));
   for (const scene of scenes) assert.deepEqual(sceneFields(track, scene.name), scene.fields);
+  const muted = {name: 'Solo', fields: new Map([['kit', 'x---'], ['kit.k', '.'], ['keys', 'x']])};
+  const literal = parseTrack(['v19.Mute', 'kit:k909', 'keys:piano', ...writeScenes([muted], [], ['kit'])].join('/'));
+  assert.deepEqual(sceneFields(literal, 'Solo'), muted.fields);
+  assert.ok(perform(literal).events.every(e => e.part !== 0), 'an explicit mute also silences a literal kick pattern');
 });
 
 test('autoplay writes multiple ways back from a break using the piece’s own rhythmic palette', () => {

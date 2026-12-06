@@ -129,9 +129,12 @@ export function writeScenes(scenes, earlier = [], kitIds = []) {
     return sub && kitIds.includes(id) && laneId(sub) ? id : null;
   };
   for (const {name, fields} of scenes) {
-    // A dotted lane in a playing idiom explicitly mutes that drum.
-    const full = [...fields].filter(([key, value]) => value !== sceneDefaults[key]
-      && (value !== '.' || fields.get(kitOfLane(key))?.startsWith('~')));
+    // A dotted lane can mute a drum from either an idiom or a literal kit clip.
+    const full = [...fields].filter(([key, value]) => {
+      if (value !== '.') return value !== sceneDefaults[key];
+      const clip = fields.get(kitOfLane(key));
+      return clip && clip !== '.';
+    });
     let shortest = full.map(([key, value]) => key + ':' + value).join(';');
     for (const base of known) {
       const overrides = [base.name];
