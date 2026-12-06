@@ -16,16 +16,16 @@ import {table} from './table.mjs';
 
 export const version = 19;
 
-const settingAliases = table({t: 'tempo', bpm: 'tempo', k: 'key', m: 'meter', sw: 'swing', sh: 'shuffle', f: 'form',
+export const settingAliases = table({t: 'tempo', bpm: 'tempo', k: 'key', m: 'meter', sw: 'swing', sh: 'shuffle', f: 'form',
   hum: 'human', humanize: 'human', reverb: 'space', rev: 'space', delay: 'echo', dly: 'echo', mst: 'master',
   autoplay: 'auto', ap: 'auto', grains: 'cloud'});
-const fieldAliases = table({h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 'tempo', tr: 'into'});
+export const fieldAliases = table({h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 'tempo', tr: 'into'});
 // Scene fields that describe the scene itself; a part may not use these names.
 export const sceneWords = ['chords', 'bars', 'key', 'tempo', 'into', 'energy'];
 export const reservedPartNames = new Set([...sceneWords, ...Object.keys(fieldAliases)]);
 
 // The names a musician would reach for, read as the language's own words.
-const wordAliases = table({chorus: 'cho', reverb: 'rev', verb: 'rev', delay: 'dly', echo: 'dly', phaser: 'pha', flanger: 'fla', lowpass: 'lp', lpf: 'lp',
+export const wordAliases = table({chorus: 'cho', reverb: 'rev', verb: 'rev', delay: 'dly', echo: 'dly', phaser: 'pha', flanger: 'fla', lowpass: 'lp', lpf: 'lp',
   filter: 'lp', highpass: 'hp', hpf: 'hp', distortion: 'drive', dist: 'drive', overdrive: 'drive', bitcrush: 'crush', tremolo: 'trem', volume: 'vol',
   level: 'vol', width: 'wide', sidechain: 'duck', compress: 'comp', compressor: 'comp', cutoff: 'cut', resonance: 'res', attack: 'atk', decay: 'dec',
   sustain: 'sus', release: 'rel', detune: 'det', unison: 'uni', vibrato: 'vib', glide: 'port', portamento: 'port', velocity: 'vel', octave: 'oct',
@@ -65,16 +65,26 @@ export function rampArg(arg) {
 const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
 const dashed = text => plain(text).replace(/ /g, '-');
 
-function pathText(input) {
-  let text = String(input).trim();
+// Editors use the same URL boundaries and grammar as the reader.
+export function scoreStart(text) {
   const at = text.search(/(^|\/)v\d+(\.|\/|$)/);
+  return at < 0 ? -1 : at + Number(text[at] === '/');
+}
+export function decodeSegment(segment) {
+  try { segment = decodeURIComponent(segment); } catch { /* keep the text as it came */ }
+  return segment.replace(/#|♯/g, 's').replace(/♭/g, 'b');
+}
+export function lineKind(line) {
+  const equals = line.indexOf('='), colon = line.indexOf(':');
+  if (colon > 0 && (equals < 0 || colon < equals))
+    return partName.test(line.slice(0, colon)) ? 'part' : (equals > 0 ? 'setting' : 'invalid-part');
+  if (equals > 0) return sceneName.test(line.slice(0, equals)) ? 'scene' : 'setting';
+  return 'invalid';
+}
+function pathText(input) {
+  const text = String(input).trim(), at = scoreStart(text);
   if (at < 0) throw new RangeError('A score begins with its version, such as v19.Title');
-  // A score has no fragment of its own, so a `#` is a sharp sign someone typed (F#m7); it reads as `s`.
-  text = text.slice(text[at] === '/' ? at + 1 : at).replace(/\?[^#]*/, '');
-  return text.split('/').filter(Boolean).map(segment => {
-    try { segment = decodeURIComponent(segment); } catch { /* keep the text as it came */ }
-    return segment.replace(/#|♯/g, 's').replace(/♭/g, 'b');
-  });
+  return text.slice(at).replace(/\?[^#]*/, '').split('/').filter(Boolean).map(decodeSegment);
 }
 
 /** True when a path or URL holds an open text score (edition 19 or later). */
@@ -83,7 +93,7 @@ export function isOpenScore(input) {
   return !!match && Number(match[1]) >= version;
 }
 
-export function parseTrack(input) {
+export function parseTrack(input, options) {
   const lines = pathText(input);
   const head = /^v(\d+)(?:\.(.*))?$/.exec(lines.shift());
   if (!head || Number(head[1]) < version) throw new RangeError('This reader opens text scores from v' + version);
@@ -93,17 +103,24 @@ export function parseTrack(input) {
     space: [], echo: [], cloud: [], master: [], auto: [], by: '',
     parts: [], scenes: [], form: [], formWritten: '', extras: [], warnings: []
   };
-  const warn = message => track.warnings.push(message);
+  let index = 0, formLine = null;
+  const warn = (message, where = {line: index}) => {
+    track.warnings.push(message);
+    options?.onWarning?.(message, where);
+  };
   for (const line of lines) {
-    const equals = line.indexOf('='), colon = line.indexOf(':');
+    index++;
+    const equals = line.indexOf('='), colon = line.indexOf(':'), kind = lineKind(line);
     try {
-      if (colon > 0 && (equals < 0 || colon < equals) && partName.test(line.slice(0, colon))) {
+      if (kind === 'part') {
         readPart(track, line.slice(0, colon), line.slice(colon + 1), warn);
-      } else if (equals > 0 && sceneName.test(line.slice(0, equals))) {
+      } else if (kind === 'scene') {
         readScene(track, line.slice(0, equals), line.slice(equals + 1), warn);
-      } else if (equals > 0) {
+      } else if (kind === 'setting') {
+        const raw = line.slice(0, equals);
+        if ((settingAliases[raw] ?? raw) === 'form') formLine = index;
         readSetting(track, line.slice(0, equals), line.slice(equals + 1), warn, line);
-      } else if (colon > 0 && (equals < 0 || colon < equals)) {
+      } else if (kind === 'invalid-part') {
         warn('Skipped “' + line + '”: a part is written name:instrument and its name starts with a lowercase letter, such as keys:piano');
       } else warn('Skipped “' + line + '”: write a setting as name=value, a part as name:instrument, a scene as Name=…');
     } catch (error) {
@@ -113,7 +130,7 @@ export function parseTrack(input) {
   if (!track.form.length) track.form = track.scenes.map(scene => scene.name);
   track.form = track.form.filter(name => {
     if (track.scenes.some(scene => scene.name === name)) return true;
-    warn('The form names a scene that is not written: ' + name);
+    warn('The form names a scene that is not written: ' + name, {line: formLine, reference: name});
     return false;
   });
   return track;

@@ -3,7 +3,7 @@ import {parseChord, parseKey, degreeSemitones, chordDegreeSemitones, voiceChord,
 import {resolveScene, numberArg, sceneWords} from './parse.mjs';
 import {instrument as lookup, lane as laneId, lanes} from './catalog.mjs';
 import {readClip, readChords} from './clips.mjs';
-import {expandIdiom} from './idioms.mjs';
+import {expandIdiom, idiomFrame} from './idioms.mjs';
 import {table} from './table.mjs';
 
 // Performing turns the written score into sounding notes: it follows the form,
@@ -65,7 +65,7 @@ export const performWords = table({
 export function seatParts(track, warn = () => {}) {
   return track.parts.map((part, index) => {
     let entry = lookup(part.inst);
-    if (!entry) { warn('Unknown instrument “' + part.inst + '” for ' + part.id + '; a piano plays instead'); entry = lookup('piano'); }
+    if (!entry) { warn('Unknown instrument “' + part.inst + '” for ' + part.id + '; a piano plays instead', {instrumentOf: part.id}); entry = lookup('piano'); }
     return {index, id: part.id, inst: entry.id, entry, params: paramMap(part.params)};
   });
 }
@@ -81,17 +81,17 @@ function layout(track, parts, warn) {
     // `.` on a scene word hands it back to the track: its key, its tempo, full energy, no transition.
     const word = w => { const value = fields.get(w)?.value; return value === '.' ? undefined : value; };
     let key = track.key, tempo = track.tempo;
-    try { if (word('key')) key = parseKey(word('key')); } catch (error) { warn(error.message); }
+    try { if (word('key')) key = parseKey(word('key')); } catch (error) { warn(error.message, {field: fields.get('key')}); }
     if (word('tempo')) {
       const value = Number(word('tempo'));
-      if (value >= 20 && value <= 300) tempo = value; else warn('Scene ' + name + ' has an unusable tempo');
+      if (value >= 20 && value <= 300) tempo = value; else warn('Scene ' + name + ' has an unusable tempo', {field: fields.get('tempo')});
     }
     // Sort this scene's fields by part. A whole-part clip resets lanes written before it.
     const clips = new Map(parts.map(p => [p.id, {clip: null, lanes: new Map(), params: new Map()}]));
     for (const field of fields.values()) {
       if (field.sub === null && sceneWords.includes(field.target)) continue;
       const seat = clips.get(field.target);
-      if (!seat) { warn('Scene ' + name + ' writes for a part that has no seat: ' + field.target); continue; }
+      if (!seat) { warn('Scene ' + name + ' writes for a part that has no seat: ' + field.target, {field}); continue; }
       const part = parts.find(p => p.id === field.target);
       if (field.sub === null) seat.clip = field.value;
       else if (part.entry.kind === 'kit' && laneId(field.sub)) seat.lanes.set(laneId(field.sub), field.value);
@@ -100,7 +100,7 @@ function layout(track, parts, warn) {
     }
     const chordBars = word('chords') ? readChords(word('chords')) : null;
     let bars = Number(word('bars'));
-    if (word('bars') !== undefined && !(Number.isInteger(bars) && bars >= 1 && bars <= 256)) warn('Scene ' + name + ': bars is a whole number from 1 to 256');
+    if (word('bars') !== undefined && !(Number.isInteger(bars) && bars >= 1 && bars <= 256)) warn('Scene ' + name + ': bars is a whole number from 1 to 256', {field: fields.get('bars')});
     if (!(Number.isInteger(bars) && bars >= 1 && bars <= 256)) {
       bars = chordBars?.length ?? 0;
       if (!bars) for (const seat of clips.values()) {
@@ -123,7 +123,7 @@ function layout(track, parts, warn) {
         }
         let chord;
         try { chord = parseChord(slot.symbol, key); }
-        catch (error) { warn(error.message); chord = spans.at(-1)?.chord ?? home; }
+        catch (error) { warn(error.message, {field: fields.get('chords')}); chord = spans.at(-1)?.chord ?? home; }
         spans.push({start, end, chord});
       }
     }
@@ -222,9 +222,11 @@ function transitions(track, sections, parts, events, warn) {
   });
 }
 
-export function perform(track) {
+export function perform(track, options) {
   const warnings = [...track.warnings];
-  const warn = message => { if (!warnings.includes(message)) warnings.push(message); };
+  const warn = (message, where) => {
+    if (!warnings.includes(message)) { warnings.push(message); options?.onWarning?.(message, where); }
+  };
   const parts = seatParts(track, warn);
   const sections = layout(track, parts, warn);
   const events = [];
@@ -265,7 +267,7 @@ export function perform(track) {
       if (part.entry.kind === 'kit') {
         let laneClips = seat.lanes;
         if (seat.clip) {
-          const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')');
+          const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')', {scene: section.name, clip: part.id});
           const base = seat.clip.startsWith('~') ? expandIdiom(seat.clip.slice(1), 'kit', say) : {k: seat.clip};
           laneClips = new Map([...Object.entries(base ?? {}), ...seat.lanes]);
         }
@@ -290,8 +292,8 @@ export function perform(track) {
 
       let text = seat.clip;
       if (!text) continue;
-      const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')');
-      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.kind === 'field' ? 'V' : part.entry.frame, say);
+      const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')', {scene: section.name, clip: part.id});
+      if (text.startsWith('~')) text = expandIdiom(text.slice(1), idiomFrame(part.entry), say);
       if (!text) continue;
       const clip = readClip(text, 'pitched', say), r = random(track.seed, s, part.id);
       const frame = part.entry.kind === 'field' ? 'F' : clip.frame ?? params.get('frame')?.[0]?.toUpperCase() ?? part.entry.frame;

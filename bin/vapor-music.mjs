@@ -6,6 +6,7 @@ const help = `vapor-music: music as a URL
 
   vapor-music new [--style club] [--with jazz] [--seed 7]     write a new score, print its URL
   vapor-music check <url>                                     read a score: warnings, form, loudness and balance
+  vapor-music inspect <url|-> [--offset N]                    JSON tokens, declarations, diagnostics and completions
   vapor-music render <url> [--out music.wav]                  render to a WAV file
   vapor-music evolve <url> [--steps 1]                        append scenes, print the longer URL
   vapor-music midi <url> [--out music.mid]                    export a score as MIDI
@@ -19,7 +20,7 @@ try {
   const [command, ...rest] = process.argv.slice(2);
   const {values, positionals} = parseArgs({args: rest, allowPositionals: true, options: {
     style: {type: 'string'}, with: {type: 'string'}, seed: {type: 'string'}, out: {type: 'string'}, steps: {type: 'string', default: '1'},
-    bars: {type: 'string', default: '16'}, help: {type: 'boolean', short: 'h'}}});
+    offset: {type: 'string'}, bars: {type: 'string', default: '16'}, help: {type: 'boolean', short: 'h'}}});
   const score = positionals[0];
   // A number an option must be, or the run stops: a mistyped option is never quietly replaced by a default.
   const whole = (name, fallback, low, high) => {
@@ -36,6 +37,19 @@ try {
       throw new RangeError(`--${name} must be one of: ${styleNames.join(' ')}`);
     if (values.with && !values.style) throw new RangeError('--with crosses a second style into --style; give both');
     console.log(site + generate(values.style ? {style: values.style, with: values.with, seed} : surprise(seed)));
+  } else if (command === 'inspect') {
+    if (!score) throw new RangeError('Give a score or - for standard input');
+    let source = score;
+    if (score === '-') {
+      source = '';
+      process.stdin.setEncoding('utf8');
+      for await (const chunk of process.stdin) source += chunk;
+    }
+    const {analyzeScore, completeScore} = await import('../track/language.mjs');
+    const offset = whole('offset', undefined, 0, source.length);
+    const analysis = analyzeScore(source);
+    if (offset !== undefined) analysis.completion = completeScore(source, offset);
+    console.log(JSON.stringify(analysis));
   } else if (command === 'list') {
     const what = positionals[0];
     if (what === 'instruments') { const {instruments} = await import('../track/catalog.mjs'); for (const i of instruments) console.log(i.family.padEnd(8), i.id.padEnd(12), i.name); }
