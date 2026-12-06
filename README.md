@@ -1,3 +1,5 @@
+<p align="center"><a href="https://vapor.town/studio"><img alt="Vapor Music" src="https://vapor.town/studio-icons/music.svg" width="80" height="80" /></a></p>
+
 # Vapor Music
 
 Music as a URL. A score is plain text that a person or a language model can write, the text fits in a link, and the link plays in a browser.
