@@ -42,7 +42,7 @@ Struck bars and bells. They ring by themselves; read melodies in the key.
 
 ### plucked
 
-Guitars, harps and other plucked strings. Read chords; `D` and `U` strum.
+Guitars, harps, and other plucked strings. Read chords; `D` and `U` strum.
 
 | id | instrument | digits are |
 |---|---|---|
@@ -107,7 +107,7 @@ Lip-blown horns. Read melodies in the key.
 
 ### winds
 
-Reeds, flutes and whistles. Read melodies in the key.
+Reeds, flutes, and whistles. Read melodies in the key.
 
 | id | instrument | digits are |
 |---|---|---|
@@ -204,15 +204,15 @@ Recorded-world textures that loop quietly: `air:rain` then `air:x` in a scene.
 
 | id | instrument | digits are |
 |---|---|---|
-| `surf` | Surf | — |
-| `rain` | Rain | — |
-| `wind` | Wind | — |
-| `brook` | Brook | — |
-| `birds` | Birds | — |
-| `insects` | Night insects | — |
-| `fire` | Fire | — |
-| `vinyl` | Vinyl crackle | — |
-| `hiss` | Tape hiss | — |
+| `surf` | Surf | None |
+| `rain` | Rain | None |
+| `wind` | Wind | None |
+| `brook` | Brook | None |
+| `birds` | Birds | None |
+| `insects` | Night insects | None |
+| `fire` | Fire | None |
+| `vinyl` | Vinyl crackle | None |
+| `hiss` | Tape hiss | None |
 
 ## Drum lanes
 
@@ -307,7 +307,7 @@ These reshape the instrument itself: `lead:saw.cut900.res40.atk80`.
 | `fmx` | FM index 0–100 |
 | `vowel` | vowel or vowels to sing: a e i o u m, e.g. vowel=ai |
 
-Not every instrument has every control: a synth voice has a filter to open, a piano does not. The effects `lp`, `hp`, `cho` and `wow` work on anything, and the check names a word that does nothing where it is written.
+Not every instrument has every control: a synth voice has a filter to open, a piano does not. The effects `lp`, `hp`, `cho`, and `wow` work on anything, and the check names a word that does nothing where it is written.
 
 | instruments | the words that change them |
 |---|---|
@@ -345,7 +345,7 @@ Not every instrument has every control: a synth voice has a filter to open, a pi
 |---|---|
 | `room` | a small dry room; glue without a tail |
 | `studio` | a tight live room |
-| `plate` | bright, dense and smooth; vocals, snares, synth pop |
+| `plate` | bright, dense, and smooth; vocals, snares, synth pop |
 | `hall` | a concert hall; the default |
 | `cathedral` | very long stone tail; ambient and choral |
 | `dark` | a long tail with no top; dub, lo-fi, deep house |
@@ -415,7 +415,7 @@ A scene ends the way its `into:` says. Combine with dots: `into:build.drop`.
 
 ## Part idioms
 
-A named figure that follows the chords. Each adapts to what the part reads (chord notes, root degrees or key degrees).
+A named figure that follows the chords. Each adapts to what the part reads (chord notes, root degrees, or key degrees).
 
 | idiom | written out |
 |---|---|

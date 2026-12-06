@@ -4,18 +4,18 @@ How to write music in the [score language](language.md) that is worth hearing. T
 
 ## The short version
 
-1. **Decide the feeling first**, then tempo, key and three to six parts. Fewer parts, each with a clear job, beats more parts.
-2. **Write one scene that already sounds good on a loop.** Four or eight bars: chords, a groove, a bass that locks to the kick, one thing in the middle, one thing on top.
-3. **Make the rest by subtraction and substitution.** Every other scene inherits from that one: take parts away for the intro and the break, change the chords for the B section, add one new line for the peak.
-4. **Order the scenes so the energy has a shape**: begin sparse, arrive, leave, arrive bigger, end.
-5. **Let each scene end on purpose** with `into:` — a fill, a build, a drop, a fade.
+1. **Decide the feeling first**, then tempo, key, and three to six parts. Fewer parts, each with one distinct job, beats more parts.
+2. **Write one scene that already sounds good on a loop.** Four or eight bars: chords, a groove, a bass that locks to the kick, one thing in the middle, and one thing on top.
+3. **Make the rest by subtraction and substitution.** Every other scene inherits from that one: take parts away for the intro and the break, change the chords for the B section, and add one new line for the peak.
+4. **Order the scenes so the energy has a shape**: begin sparse, arrive, leave, arrive bigger, and end.
+5. **Let each scene end on purpose** with `into:`: a fill, a build, a drop, or a fade.
 6. **Check it** (`vapor-music check <url>`) and fix every warning.
 
-## Feeling → tempo and key
+## Feeling to tempo and key
 
-| feeling | tempo | key and scale | harmony |
+| Feeling | Tempo | Key and scale | Harmony |
 |---|---|---|---|
-| calm, floating | 55–80 | major, Lydian (`C.lyd`) | two chords, held; add 9ths and ♯11 |
+| quiet, floating | 55–80 | major, Lydian (`C.lyd`) | two chords, held; add 9ths and ♯11 |
 | warm, nostalgic | 70–95 | major with borrowed minor iv; Mixolydian | `Imaj9,vi9,IVmaj9,ivm6` |
 | cool, late-night | 85–125 | Dorian (`D.dor`), minor 9ths | `i9,IV9` vamp; `i9,bVII13` |
 | driving, hypnotic | 120–135 | minor, Phrygian | one chord, or two a semitone or whole tone apart |
@@ -28,11 +28,11 @@ Sharps make brighter keys and flats darker ones only by habit; choose the key fo
 
 ## Harmony
 
-- **Colour beats complexity.** A plain triad sounds bare next to sevenths and ninths. Prefer `m9`, `maj9`, `13`, `sus`, `6` and `add9` to plain chords, and let the voicing engine do the rest: it keeps common notes and moves the others by step.
+- **Color beats complexity.** A bare triad sounds thin next to sevenths and ninths. Prefer `m9`, `maj9`, `13`, `sus`, `6`, and `add9` to unadorned triads, and let the voicing engine do the rest: it keeps common notes and moves the others by step.
 - **Harmonic rhythm is a dial.** One chord for the whole scene is hypnotic. One a bar is a song. Two a bar (`C.G`) pushes forward. Slow the harmony when the rhythm is busy and the other way round.
 - **A loop needs one surprise.** Three expected chords and one borrowed: `ivm6` or `bVII13` in major; `IV` (Dorian) or `bII` (Phrygian) in minor; a `V7b9` to come home.
 - **The B section goes somewhere.** Start it on a chord the A section did not use (`IV`, `bVI`, `ii`), or move to the relative key, and finish it on something that wants to return (`V7`, `Vsus`, `bVII`).
-- **A bass note can change a chord without changing it.** `C_E` and `F_G` make a line out of the bass. A held bass under moving chords (`C,F_C,G_C,C`) is a pedal: calm above, tension below.
+- **A bass note can change a chord without changing it.** `C_E` and `F_G` make a line out of the bass. A held bass under moving chords (`C,F_C,G_C,C`) is a pedal: steady above, tension below.
 - **Key changes are an event.** Up a whole tone or a minor third for the last chorus (`key:` in a scene). Use once.
 
 ## Rhythm
@@ -47,8 +47,8 @@ Sharps make brighter keys and flats darker ones only by habit; choose the key fo
 
 ## Melody
 
-- **A motif is two to five notes with a rhythm.** State it, repeat it, change its ending, then answer it. Four bars: idea, idea again, idea higher or altered, close.
-- **Chord notes on strong beats, steps between them.** The 3rd, 7th and 9th of the chord are the expressive ones; the root is where a phrase rests.
+- **A motif is two to five notes with a rhythm.** State it, repeat it, change its ending, then answer it. Four bars: idea, idea again, idea higher or altered, and close.
+- **Chord notes on strong beats, steps between them.** The 3rd, 7th, and 9th of the chord are the expressive ones; the root is where a phrase rests.
 - **Leap, then step back the other way.** One leap a phrase. The highest note happens once, about two thirds of the way through.
 - **Rests are part of the tune.** Start phrases off the beat (`..5-3-1-`), end them early, leave a bar empty for another part to answer.
 - **Sing it.** A line that could not be sung in one breath is two lines.
@@ -60,9 +60,9 @@ Melody digits are degrees of the key, so the same clip follows a key change. `u`
 
 Give every part one job and one register. A full arrangement has at most one of each:
 
-| job | register | typical instruments | writes |
+| Job | Register | Typical instruments | Notation |
 |---|---|---|---|
-| time | — | a kit | `~idiom` plus one or two lanes of your own |
+| time | None | a kit | `~idiom` plus one or two lanes of your own |
 | bottom | E1–E3 | `sub contour fingerbass ubass moog` | root degrees |
 | bed | C3–C5 | pads, organ, strings, choir | `x` held |
 | motion | C4–C6 | plucks, arps, guitar, piano | idioms, voicing digits |
@@ -73,29 +73,29 @@ Give every part one job and one register. A full arrangement has at most one of 
 - **Something changes every four or eight bars**: a part enters, a filter opens (`pad.lp:400~9000`), the arp goes up an octave (`arp.oct:1`), a fill.
 - **Contrast makes size.** A peak sounds big because the break before it was small (`energy:55`, no drums), not because it is louder.
 - **A form that works**: `Intro.A.A.B.A.Break.Peak.B.Peak.Out`. For a song: `Intro.Verse.Chorus.Verse.Chorus.Bridge.Chorus.Chorus.Out`. For ambient: three or four long scenes that differ by one layer each.
-- **Drum entrances.** Try letting the groove arrive on its first downbeat. To foreshadow it, quote a rim, kick or hat from that groove in the last bar of the intro, such as `drums.o:.,.,.,------6-`. A last-beat rest (`into:stop`) gives the downbeat space. Save a rolling build or a full-kit fill for a bigger change.
+- **Drum entrances.** Try letting the groove arrive on its first downbeat. To foreshadow it, quote a rim, kick, or hat from that groove in the last bar of the intro, such as `drums.o:.,.,.,------6-`. A last-beat rest (`into:stop`) gives the downbeat space. Save a rolling build or a full-kit fill for a bigger change.
 
 ## Sound
 
-- **Choose instruments that do not fight.** One sustained thing and one percussive thing in each register. A pad and an organ and strings in the same octave is mud; move one with `oct1` or leave it out.
-- **The room is the genre.** `room` and `studio` for funk, hip-hop, jazz; `plate` for pop, soul, synth-pop; `hall` for house and orchestral; `dark` for dub and deep house; `cathedral`, `shimmer`, `bloom` for ambient.
+- **Choose instruments that do not fight.** One sustained thing and one percussive thing in each register. A pad, an organ, and strings in the same octave make mud; move one with `oct1` or leave it out.
+- **The room is the genre.** `room` and `studio` for funk, hip-hop, and jazz; `plate` for pop, soul, and synth-pop; `hall` for house and orchestral; `dark` for dub and deep house; `cathedral`, `shimmer`, and `bloom` for ambient.
 - **Send amounts**: bass and kick dry; chords `rev10`–`25`; leads `rev20`–`40` with some `dly`; ambient anything up to `rev80`. More reverb pushes a part back; less brings it forward.
 - **Echo is rhythm.** `8d` (dotted eighth) fills the gaps of a simple line with a cross-rhythm; `4` is spacious; `16` is a slapback thickener. Send only one or two parts.
-- **Filters and swells are arrangement.** Open a low-pass across a build (`lp:300~8000`) or swell strings across a scene (`vol:-12~0`); close one across an outro. A part that enters filtered and opens over eight bars arrives without anyone noticing.
-- **`duck` makes room for the kick.** `duck30`–`50` on bass, pads and long chords in dance music gives the pumping breath; none of it in acoustic styles.
+- **Filters and swells are arrangement.** Open a low-pass across a build (`lp:300~8000`) or swell strings across a scene (`vol:-12~0`); close one across an outro. A part that enters filtered and opens over eight bars arrives gradually.
+- **`duck` makes room for the kick.** `duck30`–`50` on bass, pads, and long chords in dance music gives the pumping breath; none of it in acoustic styles.
 - **Wear**: `master=tape25` and `drums:klofi.lp7000` and `wow` on keys for lo-fi; `crush` on drums for grit; `drive` on bass or organ for weight.
-- **Width**: chords and arps are placed left and right automatically; bass and lead stay centred. `cho` widens a mono sound; do not put it on bass.
+- **Width**: chords and arps are placed left and right automatically; bass and lead stay centered. `cho` widens a mono sound; do not put it on bass.
 - **Do not chase loudness.** Balance and final level are automatic. Use `vol` only to move a part out of its usual place: `vol-3` for a part that should be felt and not heard.
 
 ## Voices
 
 Six instruments sing. They are synthesized, so they sing vowels and not words.
 
-| instrument | use |
+| Instrument | Use |
 |---|---|
 | `choir`, `oohs`, `hum` | beds: write `x` and hold. `hum` is closed-mouthed and sits under anything |
 | `voice` | a solo line. `vowel=a` (or `e i o u`), or several to move between them through each note: `vowel=ai`, `vowel=ou` |
-| `chop` | short sampled-vocal stabs: write short notes (`q5.q5..q3.`), send to the echo, keep it quiet and sparse |
+| `chop` | short sampled-vocal stabs: write short notes (`q5.q5..q3.`), send to the echo, and keep it quiet and sparse |
 | `vocoder` | chords with a robotic vowel edge: write it like a pad, or rhythmically like keys |
 
 A sung line wants a narrow range (an octave), long notes, rests to breathe, and plenty of `rev` and a little `dly`. One voice at a time carries; chops are seasoning, two or three in a phrase.
@@ -104,7 +104,7 @@ A sung line wants a narrow range (an octave), long notes, rests to breathe, and 
 
 Starting points, not rules. Tempo, the kit and its idiom, the bass, and what makes the style itself.
 
-| style | tempo | drums | bass | signature |
+| Style | Tempo | Drums | Bass | Signature |
 |---|---|---|---|---|
 | deep house | 118–124 | `k909` `~deep` | `contour` `~pump` | minor 9th stabs, `dark` or `hall`, everything ducked |
 | house | 122–128 | `k909` `~house` | `pluckbass` `~octaves` | piano or organ stabs, open hat on the off-beat |
@@ -112,26 +112,26 @@ Starting points, not rules. Tempo, the kit and its idiom, the bass, and what mak
 | trance | 132–140 | `k909` `~trance` | `sub` `~pump` | `supersaw` chords, `~up` arps, long `build4` |
 | drum and bass | 165–176 | `klofi` `~dnb` | `sub` or `reese`, long notes | slow harmony, pads, half-speed melody |
 | garage | 128–136 | `k909` `~garage` | `sub`, gaps | `shuffle=56`, chopped voices, organ |
-| trap | 130–150 | `k808` `~trap` | `b808` gliding (`p`) | half-time, bells or `musicbox`, minor |
+| trap | 130–150 | `k808` `~trap` | `b808` gliding (`p`) | half-time, bells or `musicbox`, and minor |
 | boom bap | 84–96 | `klofi` `~boombap` | `ubass` or `fingerbass` | `shuffle=58`, jazz chords, `vinyl` |
 | lo-fi | 70–86 | `klofi` `~lofi` | `ubass` | `wurli` or `epiano`, `tape`, `nylon` |
 | neo-soul | 68–92 | `kit` `~half` | `fingerbass` behind the beat (`lag15`) | `epiano` 9ths and 13ths, `human=30` |
 | funk | 96–112 | `kit` `~funk` | `slap` or `fingerbass`, sixteenths | `clav`, `muted` guitar, 9th chords, `room` |
 | disco | 112–124 | `kit` `~disco` | `fingerbass` `~octaves` | `strings` lines, `wurli`, open hats |
-| city pop | 96–112 | `k80s` `~citypop` | `contour` or `slap` | maj7 and 13sus chords, `dx`, sax or `voice` |
+| city pop | 96–112 | `k80s` `~citypop` | `contour` or `slap` | maj7 and 13sus chords, `dx`, and sax or `voice` |
 | synthwave | 84–110 | `k80s` `~synthpop` | `fmbass` `~eighths` | `warm` pad, `pulse` lead, `plate` |
 | pop | 96–124 | `kit` `~pop` | `fingerbass` `~roots` | four chords, a hook, a bigger chorus |
 | rock | 110–150 | `kit` `~rock` | `pickbass` `~eighths` | `crunch` power chords (`vo=power`), `organ` |
 | shoegaze | 80–120 | `kit` `~rock` | `pickbass` | `shoegaze` guitar wall, `shimmer`, buried `voice` |
-| folk | 80–120 | none or `perc` | `ubass` `~two` | `steel` `~folk`, `whistle` or `voice`, `room` |
-| bossa nova | 120–140 | `brushes` `~bossa` | `ubass` `~bossa` | `nylon` comping, maj7 and 6/9, flute |
+| folk | 80–120 | none or `perc` | `ubass` `~two` | `steel` `~folk`, `whistle` or `voice`, and `room` |
+| bossa nova | 120–140 | `brushes` `~bossa` | `ubass` `~bossa` | `nylon` comping, maj7 and 6/9, and flute |
 | son, salsa | 160–200 | `perc` `~son` | `ubass` `~tumbao` | piano montuno, `~clave`, brass |
 | afrobeat | 100–118 | `kit` `~afro` | `fingerbass`, repeating | `muted` guitar ostinato, `brass` answers |
 | reggae, dub | 68–84 | `kit` `~onedrop` | `fingerbass` `~dub` | `~skank` on the off-beat, `echo=8d.fb60`, `dark` |
 | jazz swing | 110–200 | `brushes` `~swing` | `ubass` `~walk` | `swing=66`, rootless piano, ii–V–I |
 | ballad | 56–76 | `brushes` `~ballad` | `ubass` `~two` | `piano`, `strings`, one voice |
 | chamber | 60–110 | none | `cello` | `violin`, `viola`, `flute`, `oboe`; counterpoint |
-| minimalism | 100–140 | none | — | `marimba`, `vibes`, `piano` in `~phase` figures |
+| minimalism | 100–140 | none | None | `marimba`, `vibes`, `piano` in `~phase` figures |
 | ambient | 50–80 | none | `drone` | pads, `bowls`, field recordings, `bloom` |
 | cinematic | 60–100 | `perc` `~taiko` | `contrabass` | `strings` ostinato, `horn`, `build4` |
 | chiptune | 120–160 | `k80s` | `tri` | `square` `~up` arps, `chip` lead, no reverb |
@@ -141,9 +141,9 @@ Starting points, not rules. Tempo, the kit and its idiom, the bass, and what mak
 
 A new style is two known ones sharing something. To cross A and B:
 
-1. **Find the shared axis.** Tempos that are equal, double or half; a shared swing; a shared chord colour.
-2. **Take the rhythm section from one** (kit, idiom, bass, tempo) **and the harmony and timbre from the other** (chords, scale, lead instruments, room).
-3. **Keep one element plainly from each** so the ear can name both.
+1. **Find the shared axis.** Tempos that are equal, double, or half; a shared swing; a shared chord color.
+2. **Take the rhythm section from one** (kit, idiom, bass, and tempo) **and the harmony and timbre from the other** (chords, scale, lead instruments, and room).
+3. **Keep one element recognizably from each** so the ear can name both.
 4. **One surprise per layer.** If the rhythm is strange keep the harmony simple, and the other way round.
 
 Crosses that work: bossa nova comping over a deep-house kick; gamelan figures over trap 808s; a walking jazz bass under ambient pads; chamber strings on a drum-and-bass break; koto in a pentatonic scale over two-step garage (`Paper Crane Garage` in the examples); folk guitar with a techno pulse.

@@ -1,124 +1,32 @@
 <p align="center"><a href="https://vapor.town/studio"><img alt="Vapor Music" src="https://vapor.town/studio-icons/music.svg" width="80" height="80" /></a></p>
 
-# Vapor Music
+<h1 align="center">Vapor Music</h1>
 
-Music as a URL. A score is plain text that a person or a language model can write, the text fits in a link, and the link plays in a browser.
+<p align="center">
+  Music as a URL: a URL-encoded ASCII score language that you and language models can write, synthesized directly in browsers, Cloudflare Workers, and Node.js 20+.
+  <br />
+  Zero runtime dependencies under the MIT License.
+  <br /><br />
+  <a href="#install">Install</a>
+  ·
+  <a href="#quickstart">Quickstart</a>
+  ·
+  <a href="#cli-commands">CLI</a>
+  ·
+  <a href="#documentation">Docs</a>
+  ·
+  <a href="#limits">Limits</a>
+  ·
+  <a href="#verification--architecture">Architecture</a>
+  ·
+  <a href="https://vapor.town/music">vapor.town/music</a>
+</p>
 
-```
+```text
 https://vapor.town/music/v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs
 ```
 
-This package is everything behind that link: the score language, a synthesizer and mixer written in plain JavaScript with no dependencies, and a composer that writes and extends scores. It runs the same in a browser, a worker and Node.js 20+.
-
-```sh
-alias vapor-music="npx -y https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz"
-vapor-music new --style club --with jazz            # write a score, print its link
-vapor-music new --context brief.json --style lofi     # continue in the copied player context
-vapor-music submit "<link>" --context brief.json --id take-1
-vapor-music inspect - < song.txt                     # JSON source ranges and diagnostics
-vapor-music check "<link>"                          # read it back: warnings, form, loudness
-vapor-music render "<link>" --out song.wav          # make a file
-vapor-music evolve "<link>" --steps 3               # let it grow three more scenes
-vapor-music midi "<link>" --out song.mid            # take it into a DAW
-vapor-music list instruments                        # or effects, idioms, styles, spaces
-```
-
-```js
-import {check, render, encodeWav, generate, evolve} from 'vapor-music';
-
-const text = generate({style: 'lofi', seed: 7});       // or write your own
-const {warnings} = check(text);                         // every mistake, with its place
-const {left, right, rate} = render(text);               // Float32Array samples
-const wav = encodeWav(left, right, rate);
-const longer = evolve(text).text;                       // one more scene, same piece
-```
-
-## Read next
-
-| | |
-|---|---|
-| [docs/language.md](docs/language.md) | the score language, start to finish |
-| [docs/reference.md](docs/reference.md) | every instrument, effect, idiom, scale and room (generated from the code) |
-| [docs/composing.md](docs/composing.md) | how to write music that is worth hearing in it |
-| [skill/SKILL.md](skill/SKILL.md) | the same, compressed for an AI agent: install it as a skill and any agent can answer "write me a song" with a link |
-| [examples/tracks.mjs](examples/tracks.mjs) | six complete scores written by hand |
-
-## How it is put together
-
-Three layers. Each can be used without the others, and each is small enough to read in a sitting.
-
-```
- text ──▶ track/ ──▶ notes ──▶ audio/ ──▶ samples
-  ▲                                         
-  └────── compose/  (writes and extends text)
-```
-
-| module | does | start reading at |
-|---|---|---|
-| `track/` | The language. Reads and writes score text, knows every instrument and idiom, and performs a score into timed notes: voicing chords, following the form, swinging and humanizing. No audio. | `parse.mjs`, `perform.mjs` |
-| `audio/` | The sound. Eight synthesis engines, a patch for every instrument, the effects, the shared room, echo and cloud, a mixer that balances automatically, and a master. Pure arithmetic on arrays. | `mixer.mjs`, `patches.mjs`, `fx.mjs` |
-| `compose/` | The writer. Style recipes, a generator that crosses them, a melody writer, and `evolve`, which appends one scene at a time so a piece can play forever. | `generate.mjs`, `evolve.mjs` |
-| `check.mjs` | Everything a writer who cannot hear the result needs to be told, with suggestions. | |
-| `audio/play.mjs`, `audio/worker.mjs` | Browser playback: a worker renders ahead of the listener and the page schedules it on Web Audio. | |
-| `runtime/`, `score.mjs`, `sound.mjs` | The earlier binary editions (v1–v18), kept so their links play for ever. See [docs/legacy.md](docs/legacy.md). | |
-
-The data flow is one direction and every stage is a plain value you can inspect:
-
-```js
-import {parseTrack, perform} from 'vapor-music/track';
-import {createRenderer} from 'vapor-music/audio';
-
-const track = parseTrack(text);            // {title, tempo, key, parts, scenes, form, …}
-const performance = perform(track);        // {events: [{t, d, pitch, vel, part}], sections, parts, warnings}
-const renderer = createRenderer(performance);
-const [left, right] = renderer.render(44100);   // the next second; call again for more
-```
-
-## Where a language model fits
-
-There are three places, and the package is shaped around them.
-
-1. **Writing a score.** The language is designed to be written by a model that cannot hear: words instead of numbers where possible, idioms for anything conventional, inheritance so a long piece is a few lines, automatic balance so there is no mix to get wrong, and `check()` to say what it misread. [skill/SKILL.md](skill/SKILL.md) is the entire prompt a model needs.
-2. **Choosing what happens next.** `evolve(text, {choose})` proposes a few musical moves (lift, turn, break, peak, return) and asks `choose(options, context)` to pick. Pass a function backed by a small model, a listener's click, or nothing (a seeded choice).
-3. **Editing.** A score is text. Any change a model can describe is a string edit, and `sceneChanges(track, from, to)` says in words what an edit did.
-
-## Extending it
-
-Everything a score can name lives in a table, and each table has a test that keeps it honest.
-
-| to add | edit | kept honest by |
-|---|---|---|
-| an instrument | an entry in `track/catalog.mjs` and a patch with the same id in `audio/patches.mjs` | every instrument has a patch and makes a clean note |
-| an effect | a line in `insertOrder` in `audio/fx.mjs` and its processor beside it | every effect renders in every room |
-| a drum or part idiom | a line in `track/idioms.mjs` | every idiom is well formed for every reading |
-| a scale or chord quality | `track/theory.mjs` | chord and key tests |
-| a room | `spaces` in `audio/fx.mjs` | no room runs away, whatever its settings |
-| a style for the composer | a recipe in `compose/styles.mjs` | every style and cross writes a clean score |
-| a synthesis engine | a file in `audio/engines/` exporting `render(patch, note, rate)`, listed in `engines` | instrument tests |
-
-After changing a table run `node tools/reference.mjs` to regenerate the reference and the skill's palette, and `npm test`.
-
-Two tools stand in for ears when working on the sound:
-
-```sh
-node tools/listen.mjs "<link>" --png mix.png --stems     # loudness, band balance, stereo width, a spectrogram, each part alone
-node tools/audit.mjs pad                                 # one note of every instrument in a family: spectrum, decay, width
-```
-
-## Playing in a page
-
-```js
-import {createPlayback} from 'vapor-music/play';
-
-// The worker is one module file, audio/worker.mjs. Give Worker its address the way your setup resolves packages:
-// import.meta.resolve with an import map or no bundler; with Vite, `import Engine from 'vapor-music/worker?worker'`.
-const worker = new Worker(import.meta.resolve('vapor-music/worker'), {type: 'module'});
-const playback = createPlayback({worker});
-playback.load(text);
-await playback.play();          // from a click
-playback.time;                  // seconds, for drawing
-playback.extend(longerText);    // the score grew; carry on without a gap
-```
+Everything after `/music/` is the score: tempo, key, instruments, scenes, chords, and groove idioms encoded with URL-safe ASCII characters (`- . _ ~ , ; : = + /`). Open the link at [vapor.town/music](https://vapor.town/music) and it synthesizes and plays live in Web Audio.
 
 ## Install
 
@@ -126,9 +34,161 @@ playback.extend(longerText);    // the score grew; carry on without a gap
 npm install https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz
 ```
 
-The [DJ handoff API](docs/dj.md) describes the player brief, session-targeted submission links and musical transition contract.
+The [DJ handoff API](docs/dj.md) describes the player brief, session-targeted submission links, and musical transition contract. Each GitHub release publishes the immutable `.tgz` package alongside `SHA256SUMS.txt`.
 
-The GitHub release is the canonical distribution; each carries a `SHA256SUMS.txt`.
+## Quickstart
+
+1. Alias `vapor-music` to the pinned `v2.2.0` release package.
+2. Generate a score URL crossing two styles.
+3. Inspect its duration, form, warnings, and integrated LUFS loudness.
+
+```sh
+alias vapor-music="npx -y https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz"
+vapor-music new --style club --with jazz
+vapor-music check "https://vapor.town/music/v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs"
+```
+
+Output from `vapor-music check`:
+
+```text
+First Light: 8.1 s, 146 notes, 118 bpm
+form:  A(4)
+parts: drums=k909 bass=sub keys=epiano
+mix:   -16 LUFS, peak -3.9 dB, width -21.2 dB; sub -6, bass -6.2, lowmid -15.3, mid -16.1, presence -22.6, air -20
+```
+
+Call the ESM API directly in JavaScript:
+
+```js
+import {check, render, encodeWav, generate, evolve} from 'vapor-music';
+
+const text = generate({style: 'lofi', seed: 7});       // or pass a handwritten v19.* score
+const {warnings} = check(text);                         // diagnostics with exact field locations
+const {left, right, rate} = render(text);               // stereo Float32Array samples
+const wav = encodeWav(left, right, rate);
+const longer = evolve(text).text;                       // append one scene to the piece
+```
+
+## CLI commands
+
+| Command | Action |
+| --- | --- |
+| `vapor-music new [--context brief.json] [--style <id>] [--with <id>] [--seed <n>]` | Generate a standalone score or continue from a copied player DJ brief, and print its URL. |
+| `vapor-music check "<link>"` | Validate a score URL and print duration, form, warnings, and LUFS loudness. |
+| `vapor-music inspect "<link>" \| - [--offset <N>]` | Emit JSON tokens, symbols, source-range diagnostics, and optional UTF-16 cursor completions. |
+| `vapor-music dj-context "<link>" --at <sec>` | Print a JSON DJ brief snapshot at a given playback timestamp. |
+| `vapor-music submit "<link>" --context brief.json --id <id>` | Print a session-targeted DJ handoff link for an open listening tab. |
+| `vapor-music render "<link>" [--out song.wav]` | Synthesize stereo WAV audio from a score URL. |
+| `vapor-music evolve "<link>" [--steps 3]` | Append one or more evolved scenes and print the extended URL. |
+| `vapor-music midi "<link>" [--out song.mid]` | Export a Standard MIDI File for a DAW. |
+| `vapor-music list instruments\|effects\|idioms\|styles\|spaces` | List available catalog entries. |
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [`docs/language.md`](docs/language.md) | Complete specification of the URL score language, scenes, chords, clips, idioms, and editor inspection |
+| [`docs/dj.md`](docs/dj.md) | Player DJ briefs, session-targeted track submissions, and two-deck blend, echo, and cut transitions |
+| [`docs/reference.md`](docs/reference.md) | Every instrument, effect, idiom, scale, and room (generated from code by `node tools/reference.mjs`) |
+| [`docs/composing.md`](docs/composing.md) | Harmony, groove, melody, arrangement, and style recipes for writing scores |
+| [`skill/SKILL.md`](skill/SKILL.md) | Compact agent skill so any coding or chat model can answer "write me a song" or queue a DJ handoff |
+| [`examples/tracks.mjs`](examples/tracks.mjs) | Six complete scores written by hand |
+
+## Where a language model fits
+
+The score format is structured around three language-model workflows:
+
+1. **Writing a score from scratch.** Symbolic names replace magic numbers, idioms (`~house`, `~walk`, and `~phase5`) express standard patterns, scene inheritance keeps multi-minute arrangements compact, automatic mixing balances parts by role, and `check()` and `inspect` flag syntax or voicing mistakes with UTF-16 offsets. [`skill/SKILL.md`](skill/SKILL.md) packages the grammar and palette into one prompt.
+2. **Steering live continuation and DJ transitions.** `evolve(text, {choose})` proposes structural moves (lift, turn, break, peak, and return) within one score, while `vapor-music/dj` lets an agent read a playing tab's `brief.json` and submit a beat-aligned next track.
+3. **Editing a piece.** Because every score is a single line of slash-separated clauses (or an indented multiline buffer in `vapor-music/language`), edits are ordinary string transformations, and `sceneChanges(track, from, to)` summarizes what changed between scenes.
+
+## Browser playback
+
+```js
+import {createPlayback} from 'vapor-music/play';
+
+// Pass the module Worker URL using standard import.meta.resolve (or `vapor-music/worker?worker` in Vite):
+const worker = new Worker(import.meta.resolve('vapor-music/worker'), {type: 'module'});
+const playback = createPlayback({worker});
+playback.load(text);
+await playback.play();          // call inside a user gesture
+playback.time;                  // current playhead in seconds
+playback.extend(longerText);    // append evolved scenes without interrupting audio
+```
+
+## Limits
+
+- **Bounded score duration and polyphony.** A score plays up to 30 minutes and 120,000 notes, `form=` accepts up to 1,000 scenes, a single sustained note caps at 96 seconds, and DJ submission URLs cap at 16,384 UTF-16 units.
+- **Synthesized timbres only.** All ~120 instruments synthesize from oscillators, physical models, and filtered noise; vocal patches (`voice`, `choir`, and `chop`) sing vowels rather than lyrics.
+
+<a id="verification--architecture"></a>
+## Verification & architecture
+
+Three independent layers transform score text into audio samples:
+
+```text
+ text ──▶ track/ ──▶ notes ──▶ audio/ ──▶ samples
+  ▲
+  └────── compose/  (writes and extends text)
+```
+
+| Module | Role | Entry files |
+| --- | --- | --- |
+| `track/` | Reads and formats score text, resolves instruments and idioms, voices chords, applies swing and humanization, provides editor tokenization and completions (`language.mjs`), and plans DJ transitions (`dj.mjs`). | `parse.mjs`, `perform.mjs`, `language.mjs`, `dj.mjs` |
+| `audio/` | Eight synthesis engines, ~120 instrument patches, insert effects, shared room, echo, and granular cloud buses, automatic role-based level balancing, and master bus processing. | `mixer.mjs`, `patches.mjs`, `fx.mjs` |
+| `compose/` | Style recipes, crossover generator, context-aware continuation, melody writer, and `evolve()`, which appends one scene at a time for continuous playback. | `generate.mjs`, `evolve.mjs` |
+| `check.mjs` | Static and acoustic linter for writers and models that cannot hear the audio output, with actionable fix suggestions. | `check.mjs` |
+| `audio/play.mjs`, `audio/dj-play.mjs`, `audio/worker.mjs` | Browser playback: module Workers synthesize ahead of the playhead while the main thread schedules single-deck or dual-deck transitions on Web Audio. | `play.mjs`, `dj-play.mjs`, `worker.mjs` |
+| `runtime/`, `score.mjs`, `sound.mjs` | Archived binary score and sound engines (editions v1 through v18), kept so historical links play forever. See [`docs/legacy.md`](docs/legacy.md). | `score.mjs`, `sound.mjs` |
+
+Data flows in one direction, and every intermediate stage produces inspectable objects or typed arrays:
+
+```js
+import {parseTrack, perform} from 'vapor-music/track';
+import {createRenderer} from 'vapor-music/audio';
+
+const track = parseTrack(text);            // {title, tempo, key, parts, scenes, form, ...}
+const performance = perform(track);        // {events: [{t, d, pitch, vel, part}], sections, parts, warnings}
+const renderer = createRenderer(performance);
+const [left, right] = renderer.render(44100);   // render the next second; call again to stream
+```
+
+### Extending the catalog
+
+Every musical primitive lives in a declarative table verified by `npm test`:
+
+| To add | Edit | Verified by |
+| --- | --- | --- |
+| Instrument | Add an entry in `track/catalog.mjs` and a matching patch ID in `audio/patches.mjs` | Finite, bounded note-render tests |
+| Effect | Add an entry to `insertOrder` in `audio/fx.mjs` alongside its DSP processor | Effect-in-every-room render tests |
+| Drum or part idiom | Add a pattern in `track/idioms.mjs` | Idiom well-formedness tests across meters and readings |
+| Scale or chord quality | Update `track/theory.mjs` | Chord voicing and key tests |
+| Room space | Update `spaces` in `audio/fx.mjs` | Feedback stability bounds across parameter extremes |
+| Composer style | Add a recipe in `compose/styles.mjs` | Style and style-crossover generation tests |
+| Synthesis engine | Add `audio/engines/<name>.mjs` exporting `render(patch, note, rate)` | Instrument synthesis tests |
+
+After editing any catalog table, regenerate `docs/reference.md` and `skill/SKILL.md` and run the test suite:
+
+```sh
+node tools/reference.mjs
+npm test
+```
+
+Use the offline acoustic inspection scripts to measure mix balance and patch decay:
+
+```sh
+node tools/listen.mjs "<link>" --png mix.png --stems     # LUFS, band balance, stereo width, spectrogram, and isolated stems
+node tools/audit.mjs pad                                 # spectrum, decay, and stereo width across an instrument family
+```
+
+## Vapor suite
+
+- **[vapor.town/music](https://vapor.town/music)**: live WebGL roll, score editor, and generative desk powered by this package
+- **[vapor](https://github.com/vaportown/vapor)**: CLI wrapper (`vapor claude`, `vapor codex`, `vapor agy`) and local `vapord` coordinator
+- **[vapor-mac](https://github.com/vaportown/vapor-mac)**: macOS menu bar app (`⌘⇧V`), session browser window (`⌘O`), and iOS companion
+- **[vapor-browser](https://github.com/vaportown/vapor-browser)**: isolated WebKit browser for coding agents
+- **[vapor-diagrams](https://github.com/vaportown/vapor-diagrams)**: zero-dependency TypeScript SVG architecture diagram engine
+- **[vapor-forum](https://github.com/vaportown/vapor-forum)**: planned architecture of local-first SQLite channels, task claims, and decisions for agents
 
 ## License
 

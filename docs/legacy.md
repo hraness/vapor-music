@@ -1,10 +1,10 @@
-# Vapor Music
+# Legacy binary editions (v1 to v18)
 
-Vapor Music composes instrumental scores and synthesizes their performances. Its two ESM entry points work independently. The score engine runs in Node.js 20+ and modern browsers. The sound engine plays generated scores, handwritten measures or an incoming stream through Web Audio. The package has zero runtime dependencies. [Listen to the player](https://vapor.town/music)
+Vapor Music editions 1 through 18 compose instrumental scores and synthesize their performances using signed binary URLs (`vapor-music/score` and `vapor-music/sound`). Both ESM entry points work independently in Node.js 20+ and modern browsers with zero runtime dependencies. For the URL-encoded ASCII score language (`v19`), see the [README](../README.md). [Listen to the player](https://vapor.town/music)
 
 ```sh
-npm install vapor-music@1.3.0
-npx vapor-music midi --seed 14 --bars 16 --out ballad.mid
+npm install https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz
+npx -y https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz midi --seed 14 --bars 16 --out ballad.mid
 ```
 
 The CLI writes a 16-bar Standard MIDI File by default. To hear the included browser example, serve the package from an HTTP server and open `/examples/`.
@@ -26,11 +26,11 @@ const path = await addressOf(composer.take());
 const sameBars = replay(await readAddress(path));
 ```
 
-Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 18. Set `edition` to 1–17 to replay an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
+Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from bare to extended, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient, and Drone. The default binary edition is 18. Set `edition` to 1–17 to replay an earlier grammar.
 
-`take()` captures the current movement's origin, guides and performed phrase decisions. After a movement transition the next pair starts a fresh bookmark. `addressOf` writes the versioned, SHA-256-checked path. `readAddress` verifies it, and `replay` reconstructs its performed bars. Previously saved model decisions and rule decisions replay offline. Use `Score.fromAddress(take)` and `playEntry(entry)` to step through an existing performance.
+`take()` captures the current movement's origin, guides, and performed phrase decisions. After a movement transition the next pair starts a fresh bookmark. `addressOf` writes the versioned, SHA-256-verified path. `readAddress` validates it, and `replay` reconstructs its performed bars. Saved model decisions and rule decisions replay offline. Use `Score.fromAddress(take)` and `playEntry(entry)` to step through an archived performance.
 
-Edition 16 can open with interlocking phased arpeggios, a harp nocturne, broken-beat variations, antiphonal exchanges, a slow chorale or a two-part invention. A movement returns to its opening material and develops it over later phrases. The guides influence the choice. Drone sustains its pedal, fifth and colour voices. Inspect `bar.writing` for the writing family and `bar.arrangement` for its display name.
+Edition 16 can open with interlocking phased arpeggios, a harp nocturne, broken-beat variations, antiphonal exchanges, a slow chorale, or a two-part invention. A movement returns to its opening material and develops it over later phrases. The guides influence the choice. Drone sustains its pedal, fifth, and color voices. Inspect `bar.writing` for the writing family and `bar.arrangement` for its display name.
 
 A phrase rule can change part of the closed musical grammar. Its random stream is derived from the cue, independently of the composer's other random choices. Return a partial plan using the exported `Plan` type. Keep custom rules deterministic by using the supplied random function.
 
@@ -44,7 +44,7 @@ const score = createScore({
 });
 ```
 
-Rules can request a writing family using `writing` (`auto`, `phase`, `nocturne`, `breakbeat`, `dialogue`, `chorale`, `counterpoint`, `city-pop` or `electro-pop`). The `development` choices are `return`, `mirror`, `climb` and `pause`. The composer also exports the invention writer for use in other instruments or composition tools. Its subject stores scale steps and onsets as fractions of a measure. Its answer, countersubject, episodes and cadences follow an eight-measure cycle.
+Rules can request a writing family using `writing` (`auto`, `phase`, `nocturne`, `breakbeat`, `dialogue`, `chorale`, `counterpoint`, `city-pop`, or `electro-pop`). The `development` choices are `return`, `mirror`, `climb`, and `pause`. The composer also exports the invention writer for use in other instruments or composition tools. Its subject stores scale steps and onsets as fractions of a measure. Its answer, countersubject, episodes, and cadences follow an eight-measure cycle.
 
 ```js
 import {counterpointSubject, composeCounterpoint, inspectCounterpoint} from 'vapor-music/score';
@@ -57,7 +57,7 @@ const reading = inspectCounterpoint(phrase);
 console.log(reading.suspensions, reading.parallelPerfects); // 1, 0
 ```
 
-The analyzer reads sounding intervals, including notes held over a new attack. It counts crossing, spacing, parallel and exposed perfect intervals, unresolved dissonances, independent attacks and resolved suspensions. Pass `upperVoice` and `lowerVoice` to inspect a different pair of seats.
+The analyzer reads sounding intervals, including notes held over a new attack. It counts crossing, spacing, parallel and exposed perfect intervals, unresolved dissonances, independent attacks, and resolved suspensions. Pass `upperVoice` and `lowerVoice` to inspect a different pair of seats.
 
 ### Develop a phrase
 
@@ -71,11 +71,11 @@ continuous texture. The two decisions take one additional byte in a signed plan.
 The optional local conductor hears whether the last phrase returned or varied
 the subject, reached a cadence, or crowded the foreground. It proposes a
 continuation with familiar words. The arranger weights those choices using
-the measured foreground, repetition and previous landing. At eligible phrase boundaries the composer
-performs alternatives and checks the actual notes for masking, abrupt leaps,
-repetition, sustained clashes and rhythmic dialogue. A public rule can inspect
+the measured foreground, repetition, and previous landing. At eligible phrase boundaries the composer
+performs alternatives and evaluates the notes for masking, abrupt leaps,
+repetition, sustained clashes, and rhythmic dialogue. A public rule can inspect
 `cue.motif` or override the plan. `inspectPhrase(bars)` counts the performed
-subject attacks, answers, masked attacks and wide leaps within a statement.
+subject attacks, answers, masked attacks, and wide leaps within a statement.
 
 The writing draws on DAWN's *LOCALHOST* sessions and *Glass Current* study.
 A quiet clock can continue when the main figure leaves. A second instrument
@@ -85,7 +85,7 @@ attack stays dry enough to distinguish, a nearby held instrument dips and
 recovers around it, and a short stereo echo answers in a long rest. The
 fundamental of an electronic bass stays steady as its upper harmonics change.
 Tunebuild's interlocking study informs the two clocks and their common return.
-The melodies, performances and environmental sounds are generated.
+The melodies, performances, and environmental sounds are generated.
 
 ### Play a city-pop or electronic arrangement
 
@@ -109,8 +109,8 @@ current players. The electronic family can set a separate bass pedal under an up
 
 The city-pop ensemble leaves the bass room to anticipate a chord. The keys
 lead the inner harmony and can pass a melodic figure to a second instrument.
-Taeko Onuki's *Sunshower* credits document how the keyboard, guitar, bass and
-percussion colours change with the arrangement. Hiromi describes trading
+Taeko Onuki's *Sunshower* credits document how the keyboard, guitar, bass, and
+percussion colors change with the arrangement. Hiromi describes trading
 foreground and accompaniment within a band. These are arranging principles
 you can hear in original, newly generated phrases.
 [Sunshower session credits](https://onukitaeko.jp/en/project/sunshower/)
@@ -120,13 +120,13 @@ The electronic arrangement builds a repeating pulse from short synth notes.
 The two timbres leave gaps for each other, while the drums can answer and
 return to time. Hideki Matsutake describes programming the individual bounce
 of parts in Yellow Magic Orchestra and working with Yukihiro Takahashi's
-drumming. The keyboard, bass and drum patches here synthesize their sound
-from oscillators, noise and envelopes.
+drumming. The keyboard, bass, and drum patches here synthesize their sound
+from oscillators, noise, and envelopes.
 [Matsutake on the YMO sessions](https://news.j-wave.co.jp/2019/08/89ymo.html)
 
 ## Write an original performed phrase
 
-Use `createPhraseWriter` to write actual notes. It receives the source bars, the previous phrase as performed, the phrase index, the seed and a repeatable random function. This example offsets a quiet harp against the previous phrase. The input score stays available for another arrangement.
+Use `createPhraseWriter` to write performed notes. It receives the source bars, the previous phrase as performed, the phrase index, the seed, and a repeatable random function. This example offsets a quiet harp against the previous phrase. The input score stays available for another arrangement.
 
 ```js
 import {createBar, createPhraseWriter, createPerformance} from 'vapor-music/score';
@@ -144,11 +144,11 @@ const performance = createPerformance(write(composer.nextPair()));
 const restored = readPerformance(JSON.stringify(performance)); // restored.bars plays or writes MIDI
 ```
 
-The JSON envelope `{format: 'vapor-music', version: 1, bars: […]}` includes the performed events, stock instrument indices, custom patch IDs, ties and automation. Pass its bars to either engine. An application can replay this file without installing its author's writing rules. The compact signed score URLs above store stock grammar decisions instead.
+The JSON envelope `{format: 'vapor-music', version: 1, bars: […]}` includes the performed events, stock instrument indices, custom patch IDs, ties, and automation. Pass its bars to either engine. An application can replay this file without installing its author's writing rules. The compact signed score URLs above store stock grammar decisions instead.
 
 ## Optional TinyStories conductor
 
-The composer uses deterministic rules when you omit `conductor`. To use model decisions, supply the matching model and tokenizer as `ArrayBuffer` or typed-array views, or host both files in a directory. The loader checks their exact lengths and pinned SHA-256 hashes before creating a conductor. File or verification errors reject the load. Both files and their license are identified in the [third-party notices](./THIRD_PARTY.md).
+The composer uses deterministic rules when you omit `conductor`. To use model decisions, supply the matching model and tokenizer as `ArrayBuffer` or typed-array views, or host both files in a directory. The loader checks their exact lengths and pinned SHA-256 hashes before creating a conductor. File or verification errors reject the load. Both files and their license are identified in the [third-party notices](../THIRD_PARTY.md).
 
 ```js
 import {createScore, loadConductor} from 'vapor-music/score';
@@ -160,7 +160,7 @@ score.nextPair(); // reproducible seeded opening
 score.nextPair(); // infer the next phrase from its musical cue
 ```
 
-The expected filenames are `stories260K.bin` and `tok512.bin`. Inference runs in the caller's thread. A host with a real-time audio loop can load the conductor in a module worker and submit the result to `nextPair({plan})`. The distribution also includes the original conductor and resonator workers in `runtime/musicbox/`. Preserve the relative runtime layout when self-hosting.
+The expected filenames are `stories260K.bin` and `tok512.bin`. Inference runs in the caller's thread. A host with a low-latency audio loop can load the conductor in a module worker and submit the result to `nextPair({plan})`. The distribution also includes the original conductor and resonator workers in `runtime/musicbox/`. Preserve the relative runtime layout when self-hosting.
 
 ## Perform handwritten music
 
@@ -177,32 +177,32 @@ await transport.play();
 // transport.pause(); await transport.play(); transport.close();
 ```
 
-The same `Bar[]` plays through Web Audio or exports through `midiFile`. The `instruments` catalog has 56 stable named and numeric timbres covering percussion, keyboards, strings, winds, guitar, bass, synthesizers and historical voices. `instrument('sine-pluck')` looks up its stock tone and General MIDI program. `voices` lists the fifteen seats and zero-based MIDI channels. Fresh stock compositions are instrumental. The drum kit uses seat 6 and General MIDI percussion pitches. The analog drone uses seat 14 and one of the roles `pedal`, `fifth` or `colour`.
+The same `Bar[]` plays through Web Audio or exports through `midiFile`. The `instruments` catalog has 56 stable named and numeric timbres covering percussion, keyboards, strings, winds, guitar, bass, synthesizers, and historical voices. `instrument('sine-pluck')` looks up its stock tone and General MIDI program. `voices` lists the 15 seats and zero-based MIDI channels. Fresh stock compositions are instrumental. The drum kit uses seat 6 and General MIDI percussion pitches. The analog drone uses seat 14 and one of the roles `pedal`, `fifth`, or `colour`.
 
 | Field | Unit or meaning |
 | --- | --- |
-| `qpm`, `meter`, `beats` | Quarter notes per minute, written time signature, quarter notes in the measure |
+| `qpm`, `meter`, `beats` | Quarter notes per minute, written time signature, and quarter notes in the measure |
 | `voice`, `tone` | Seat and stock instrument indices. `createBar` also accepts a named `instrument` |
 | `at`, `length` | Onset from the start of the bar and key-down duration, in quarter notes |
 | `pitch`, `velocity` | MIDI note 0–127 and strike velocity 1–127 |
-| `mix`, `room`, `taps` | Relative level, room send, optional quarter-note tape heads |
+| `mix`, `room`, `taps` | Relative level, room send, and optional quarter-note tape heads |
 | `course`, `fret`, `strumDirection` | Guitar string numbered from the lowest at 0, fret numbered from open at 0, and upstroke or downstroke |
 | `bend` | Pairs of fractional note duration and pitch offset in cents. The glide synth approaches the destination pitch through this curve |
-| `grain` | Optional delay gesture with a 32-bit seed, amount from 0 to 1 and motion `repeat`, `lift` or `reverse` |
-| `environment` | Optional bar event for `wind`, `brook`, `insects` or `surf`, with onset and length in quarter notes, a 32-bit seed, stereo pan from −1 to 1 and level from 0 to 1 |
+| `grain` | Optional delay gesture with a 32-bit seed, amount from 0 to 1, and motion `repeat`, `lift`, or `reverse` |
+| `environment` | Optional bar event for `wind`, `brook`, `insects`, or `surf`, with onset and length in quarter notes, a 32-bit seed, stereo pan from −1 to 1, and level from 0 to 1 |
 | `palette` | One stock tone per seat in each measure. Vacant seats contain `null` |
 
-An acoustic strum uses damped strings and body resonances. The clean electric has a pickup and amp response. Each stroke contains individual notes with distinct onset, pitch, string and velocity. The glide synth connects a repeating middle-register line. MIDI preserves the guitar strokes and synth bends. Granular delay and environmental synthesis play through the sound engine and are preserved in the performance JSON and signed score. The delay takes its input from the actual played instrument or drum. Four moving heads can repeat, pitch or reverse short pieces of the attack. The wind, water and insect voices are generated from noise and oscillators.
+An acoustic strum uses damped strings and body resonances. The `clean` electric guitar patch models a pickup and amp response. Each stroke contains individual notes with distinct onset, pitch, string, and velocity. The glide synth connects a repeating middle-register line. MIDI preserves the guitar strokes and synth bends. Granular delay and environmental synthesis play through the sound engine and are preserved in the performance JSON and signed score. The delay takes its input from the played instrument or drum. Four moving heads can repeat, pitch, or reverse short pieces of the attack. The wind, water, and insect voices are generated from noise and oscillators.
 
-`createTransport` takes an iterable or async iterable of bars. `play()` resolves when it schedules the first bar. `pause()` silences its graph and the next play resumes from the start of the interrupted measure. A finite source reaches `ended` and its tails can ring until `close()`. Closing releases the timer, voices and source iterator. The caller owns the audio context.
+`createTransport` takes an iterable or async iterable of bars. `play()` resolves when it schedules the first bar. `pause()` silences its graph and the next play resumes from the start of the interrupted measure. A finite source reaches `ended` and its tails can ring until `close()`. Closing releases the timer, voices, and source iterator. The caller owns the audio context.
 
-To use your own clock or an `OfflineAudioContext`, call `createInstrument(context)`, await `prepare(bars)`, then call `bar(bar, startInContextSeconds)` for each prepared measure. Advance the clock by `bar.beats * 60 / bar.qpm`. `volume(level)` sets the output level from 0 to 1. `diagnostics()` reports synthesis, cache and active voices. Call `close()` after the release tails.
+To use your own clock or an `OfflineAudioContext`, call `createInstrument(context)`, await `prepare(bars)`, then call `bar(bar, startInContextSeconds)` for each prepared measure. Advance the clock by `bar.beats * 60 / bar.qpm`. `volume(level)` sets the output level from 0 to 1. `diagnostics()` reports synthesis, cache, and active voices. Call `close()` after the release tails.
 
-For an unpitched timeline, `environmentRegions([{bar, start}, ...])` from `vapor-music/sound` accepts chronological measures in context seconds. It returns `{kind, start, end, pan, bar}`. Editions 16 onward expose the scheduled wind, brook, insects and surf, including the source-duration cap. Ambient editions 13–15 expose the actual shore swells and release; these use moving stereo pan (`pan: null`). A window beginning inside an archived scene may include `shoreStart`, the context time where its contiguous same-seed shore began. `instrument.environmentAt(context.currentTime)` returns each sounding source’s automated linear channel gain and stereo pan. The archived shore combines its body and foam branches by power. Silence returns an empty array.
+For an unpitched timeline, `environmentRegions([{bar, start}, ...])` from `vapor-music/sound` accepts chronological measures in context seconds. It returns `{kind, start, end, pan, bar}`. Editions 16 onward expose the scheduled wind, brook, insects, and surf, including the source-duration cap. Ambient editions 13–15 expose the shore swells and release; these use moving stereo pan (`pan: null`). A window beginning inside an archived scene may include `shoreStart`, the context time where its contiguous same-seed shore began. `instrument.environmentAt(context.currentTime)` returns each sounding source’s automated linear channel gain and stereo pan. The archived shore combines its body and foam branches by power. Silence returns an empty array.
 
 ## Add an instrument
 
-A patch descriptor gives an instrument a stable ID, a playable MIDI pitch range and bounded expressive controls. Register it with `createInstrument`, and pass the same descriptor to `createBar`. Each performed note carries its patch ID, control settings and fallback MIDI program in plain data. MIDI export writes that program for the seat and restores the stock program when the seat changes instrument.
+A patch descriptor gives an instrument a stable ID, a playable MIDI pitch range, and bounded expressive controls. Register it with `createInstrument`, and pass the same descriptor to `createBar`. Each performed note carries its patch ID, control settings, and fallback MIDI program as structured JSON values. MIDI export writes that program for the seat and restores the stock program when the seat changes instrument.
 
 ```js
 import {createBar, createInstrument, definePatch} from 'vapor-music/sound';
@@ -229,6 +229,6 @@ await sound.prepare([custom]);
 sound.bar(custom, context.currentTime + .08);
 ```
 
-A renderer returns nonempty mono `Float32Array` samples between −1 and 1. It receives a seeded `random()` for reproducible variation. The engine caches each distinct pitch, velocity, gate and set of control values, then applies the performed timing, expression, routing and release. Omit `midi.program` to use the stock fallback instrument's General MIDI program. Use separate seats for independent MIDI programs in one bar.
+A renderer returns nonempty mono `Float32Array` samples between −1 and 1. It receives a seeded `random()` for reproducible variation. The engine caches each distinct pitch, velocity, gate, and set of control values, then applies the performed timing, expression, routing, and release. Omit `midi.program` to use the stock fallback instrument's General MIDI program. Use separate seats for independent MIDI programs in one bar.
 
-For a deployable browser example, copy the two entry modules, `runtime/` and `examples/` to the same public directory and serve them over HTTPS or localhost. The included import map resolves both package names without a bundler. TypeScript declarations ship with both entry points. The repository runs `npm test` and `npm run typecheck`. Set `VAPOR_MODEL_DIR` to a local directory containing the two model files to include their actual inference in the tests.
+For a deployable browser example, copy the two entry modules, `runtime/`, and `examples/` to the same public directory and serve them over HTTPS or localhost. The included import map resolves both package names without a bundler. TypeScript declarations ship with both entry points. The repository runs `npm test` and `npm run typecheck`. Set `VAPOR_MODEL_DIR` to a local directory containing the two model files to include their inference in the tests.
