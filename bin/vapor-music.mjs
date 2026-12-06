@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-import {writeFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 
 const help = `vapor-music: music as a URL
 
   vapor-music new [--style club] [--with jazz] [--seed 7]     write a new score, print its URL
+  vapor-music dj-context <url|-> [--at seconds]                 JSON context for a score at a playback position
+  vapor-music new --context brief.json [--style club]          generate using the current key, tempo and meter
+  vapor-music submit <url|-> --context brief.json [--id ID]    print a handoff URL for that listening session
+  vapor-music submit <url|-> --session SESSION [--mix a.b]     target the session ID explicitly
   vapor-music check <url>                                     read a score: warnings, form, loudness and balance
   vapor-music inspect <url|-> [--offset N]                    JSON tokens, declarations, diagnostics and completions
   vapor-music render <url> [--out music.wav]                  render to a WAV file
@@ -16,10 +20,20 @@ A <url> is https://vapor.town/music/v19.… or just the part from v19 on.
 (Earlier editions: vapor-music midi --seed 21 --bars 16 --out music.mid)`;
 
 const site = 'https://vapor.town/music/';
+async function sourceArg(input) {
+  if (!input) throw new RangeError('Give a score or - for standard input');
+  if (input !== '-') return input;
+  let source = '';
+  process.stdin.setEncoding('utf8');
+  for await (const chunk of process.stdin) source += chunk;
+  return source;
+}
+const contextFile = async path => JSON.parse(await readFile(path, 'utf8'));
 try {
   const [command, ...rest] = process.argv.slice(2);
   const {values, positionals} = parseArgs({args: rest, allowPositionals: true, options: {
     style: {type: 'string'}, with: {type: 'string'}, seed: {type: 'string'}, out: {type: 'string'}, steps: {type: 'string', default: '1'},
+    at: {type:'string'}, context: {type:'string'}, session: {type:'string'}, id: {type:'string'}, mix: {type:'string'},
     offset: {type: 'string'}, bars: {type: 'string', default: '16'}, help: {type: 'boolean', short: 'h'}}});
   const score = positionals[0];
   // A number an option must be, or the run stops: a mistyped option is never quietly replaced by a default.
@@ -36,20 +50,33 @@ try {
     for (const name of ['style', 'with']) if (values[name] !== undefined && !styleNames.includes(values[name]))
       throw new RangeError(`--${name} must be one of: ${styleNames.join(' ')}`);
     if (values.with && !values.style) throw new RangeError('--with crosses a second style into --style; give both');
-    console.log(site + generate(values.style ? {style: values.style, with: values.with, seed} : surprise(seed)));
+    const options = {style: values.style, with: values.with, seed};
+    if (values.context) {
+      const {generateForContext} = await import('../track/dj.mjs');
+      console.log(site + generateForContext(await contextFile(values.context), options));
+    } else console.log(site + generate(values.style ? options : surprise(seed)));
   } else if (command === 'inspect') {
-    if (!score) throw new RangeError('Give a score or - for standard input');
-    let source = score;
-    if (score === '-') {
-      source = '';
-      process.stdin.setEncoding('utf8');
-      for await (const chunk of process.stdin) source += chunk;
-    }
+    const source = await sourceArg(score);
     const {analyzeScore, completeScore} = await import('../track/language.mjs');
     const offset = whole('offset', undefined, 0, source.length);
     const analysis = analyzeScore(source);
     if (offset !== undefined) analysis.completion = completeScore(source, offset);
     console.log(JSON.stringify(analysis));
+  } else if (command === 'dj-context') {
+    const {djContext} = await import('../track/dj.mjs');
+    const {documentPath} = await import('../track/source.mjs');
+    const {check} = await import('../check.mjs');
+    const compact = documentPath(await sourceArg(score)).score;
+    const at = values.at === undefined ? 0 : Number(values.at);
+    console.log(JSON.stringify(djContext(compact, check(compact).performance, at)));
+  } else if (command === 'submit') {
+    const {submissionURL} = await import('../track/dj.mjs');
+    if (values.session !== undefined && values.context !== undefined) throw new RangeError('Choose either --context or --session');
+    const brief = values.context === undefined ? null : await contextFile(values.context);
+    if (brief && brief.version !== 1) throw new RangeError('Unknown DJ context version');
+    const sessionId = values.session ?? brief?.sessionId;
+    if (!sessionId) throw new RangeError('Use --context with a copied player brief, or --session with its session ID');
+    console.log(submissionURL(await sourceArg(score), {sessionId, requestId: values.id, mix: values.mix}));
   } else if (command === 'list') {
     const what = positionals[0];
     if (what === 'instruments') { const {instruments} = await import('../track/catalog.mjs'); for (const i of instruments) console.log(i.family.padEnd(8), i.id.padEnd(12), i.name); }

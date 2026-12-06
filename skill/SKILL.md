@@ -7,7 +7,14 @@ description: Compose original music as a URL that plays in the browser at vapor.
 
 You write a piece of music as one line of text. Put `https://vapor.town/music/` in front and it is a link that plays: synthesized in the listener's browser, with a piano roll that shows every note. The listener's browser can keep composing from where you stop.
 
-Give the link as your answer, with one or two sentences about what you wrote. If you can run commands, check it first: `npx -y https://github.com/vaportown/vapor-music/releases/download/v2.1.0/vapor-music-2.1.0.tgz check "<link>"` (no warnings is the goal; the same command with `render "<link>" --out song.wav` makes a file). For machine-readable feedback, use the same command with `inspect "<link>"`, or pipe multiline score text to `inspect -`. Each diagnostic gives its source range when available. Pass `--offset N` to get valid replacements at a UTF-16 cursor offset.
+Give the link as your answer, with one or two sentences about what you wrote. If you can run commands, check it first: `npx -y https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz check "<link>"` (no warnings is the goal; the same command with `render "<link>" --out song.wav` makes a file). For machine-readable feedback, use the same command with `inspect "<link>"`, or pipe multiline score text to `inspect -`. Each diagnostic gives its source range when available. Pass `--offset N` to get valid replacements at a UTF-16 cursor offset.
+
+### Write the next track for a listening session
+
+Ask for the player’s copied DJ context. Save the JSON to `brief.json`. Its `score` is the complete active piece and its `scene`, `bar`, `chord`, `tempo`, `key`, `meter`, `energy` and `parts` describe the instant the brief was copied. Read that scene before choosing how your piece will answer it. Keep a compatible beat and harmony for a sustained blend, or make an intentional change of feel.
+
+Use the CLI from the pinned release above. Generate a starting point with `vapor-music new --context brief.json --style lofi --seed 29`, or write your own standalone score. Inspect it. Then run `vapor-music submit "<your score or listening URL>" --context brief.json --id take-29` and open the printed URL in the **same browser profile** as the listening tab. The player performs the handoff when the addressed session is available. Reopen the same URL to retry the same request. A new take needs a new request ID. A plain score link is for listening. The browser adds the session ID to a copied brief. An offline `dj-context` cannot discover an active browser session.
+
 
 ## The format
 

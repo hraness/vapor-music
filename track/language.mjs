@@ -1,32 +1,10 @@
 // Source-facing tools for the v19 score. All ranges address the original editor
 // buffer, including its indentation, URL prefix, escaping and line endings.
+import {documentPath} from './source.mjs';
 import {check} from '../check.mjs';
-import {decodeSegment, fieldAliases, lineKind, parseParams, parseTrack, resolveScene, reservedPartNames, sceneWords, scoreStart, settingAliases, wordAliases} from './parse.mjs';
+import {decodeSegment, fieldAliases, lineKind, parseParams, parseTrack, resolveScene, reservedPartNames, sceneWords, settingAliases, wordAliases} from './parse.mjs';
 import {instrument, instruments, lane} from './catalog.mjs';
 import {clipIdioms, expandIdiom, idiomFrame, kitIdioms} from './idioms.mjs';
-
-function documentPath(source) {
-  let path = '';
-  const offsets = [];
-  // An indented line continues a scene. Explicit semicolons also work.
-  for (const match of source.matchAll(/[^\n]+/g)) {
-    const line = match[0].trim();
-    if (!line) continue;
-    const leading = match[0].length - match[0].trimStart().length;
-    const start = match.index + leading;
-    if (path && (!leading || (!path.endsWith(';') && !path.endsWith('=')))) {
-      path += leading ? ';' : '/';
-      offsets.push(null);
-    }
-    path += line;
-    for (let i = 0; i < line.length; i++) offsets.push(start + i);
-  }
-  const head = Math.max(0, scoreStart(path));
-  const query = /\?[^#]*/.exec(path.slice(head));
-  if (!query) return {score: path.slice(head), offsets: offsets.slice(head)};
-  const end = head + query.index, next = end + query[0].length;
-  return {score: path.slice(head, end) + path.slice(next), offsets: offsets.slice(head, end).concat(offsets.slice(next))};
-}
 
 // URI escapes are decoded *after* splitting the path, just as in parseTrack.
 // Keep a boundary for every decoded UTF-16 unit so a whole escaped character

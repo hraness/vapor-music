@@ -38,3 +38,10 @@ import {analyzeScore, completeScore, tokenizeScore, type SourceRange} from 'vapo
 const buffer = 'v19/keys:epiano';
 const editorRanges: SourceRange[] = [...tokenizeScore(buffer), ...analyzeScore(buffer).symbols, completeScore(buffer, buffer.length)];
 void editorRanges;
+
+import {generateForContext, planTransition, submissionURL, readSubmission, djContext, type DjPerformance, type DjSubmission} from 'vapor-music/dj';
+declare const performedScore: DjPerformance;
+const context = djContext(buffer, performedScore, 0);
+const following = generateForContext(context, {style:'lofi',seed:7});
+const request: DjSubmission | null = readSubmission(submissionURL(following, {sessionId:'demo'}));
+void [request,planTransition(performedScore,performedScore,{at:0})];
