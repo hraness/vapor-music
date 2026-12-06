@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
+import {isTransitionPlan} from '../track/dj-contract.mjs';
 import {check} from '../check.mjs';
 import {djContext, generateForContext, planTransition, submissionURL, readSubmission} from 'vapor-music/dj';
 
@@ -64,6 +65,21 @@ test('a silent intro is skipped at a musical cue; long held notes remain valid i
   const plan = planTransition(play(set), next, {at:0,leadSeconds:0});
   assert.equal(plan.incomingAt, 4);
   assert.equal(plan.strategy, 'blend');
+});
+
+test('all planned overlaps fit the transport, even for giant bars and long silent introductions', () => {
+  for (const meter of ['1.16','3.4','4.4','24.2','24.4']) for (const tempo of [20,120,300]) {
+    const score = 'v19/tempo=' + tempo + '/meter=' + meter + '/pad:warm/A=bars:4;chords:C;pad:x';
+    const outgoing = play(score);
+    const plan = planTransition(outgoing, outgoing, {at:0,leadSeconds:0});
+    assert.ok(isTransitionPlan(plan), JSON.stringify(plan));
+    assert.ok(plan.at + plan.duration <= outgoing.seconds + 1e-6);
+    if (meter === '24.4' && tempo === 20) assert.equal(plan.strategy,'echo');
+  }
+  const longIntro = play('v19/tempo=120/pad:warm/A=bars:256;chords:C;pad:./B=A;bars:4;pad:x');
+  const plan = planTransition(play(set), longIntro, {at:1});
+  assert.ok(isTransitionPlan(plan));
+  assert.ok(plan.incomingAt >= 512);
 });
 
 test('a player brief follows performed changes of key, tempo, section and bar', () => {

@@ -40,7 +40,7 @@ const result = await playback.transition(next, plan);
 
 ## Planning and playback
 
-`planTransition(outgoing, incoming, {at, leadSeconds})` uses the performances returned by `check`. Its deterministic result includes `version:1`, `strategy`, `at` (outgoing cue), `duration` (overlap), `incomingAt` (incoming cue), the outgoing bar length (`barSeconds`), the two cue tempos (`outgoingBpm`, `incomingBpm`) and a readable `reason`. Timing uses seconds on each score’s natural clock. Lead time allows for preparing the next deck. Near the end of the outgoing score only its remaining audio is available.
+`planTransition(outgoing, incoming, {at, leadSeconds})` uses the performances returned by `check`. Its deterministic result includes `version:1`, `strategy`, `at` (outgoing cue), `duration` (overlap), `incomingAt` (incoming cue), the outgoing bar length (`barSeconds`), the two cue tempos (`outgoingBpm`, `incomingBpm`) and a readable `reason`. Timing uses seconds on each score’s natural clock. Lead time allows for preparing the next deck. Overlaps are bounded to 30 seconds by the transport. In meters with unusually long bars a beat-aligned echo offers an earlier handoff. Near the end of the outgoing score only its remaining audio is available.
 
 - **Blend** layers one or two bars. The planner compares local downbeats, phrase position, key, chord changes and note density, then selects an overlap with at most an eighth of a beat of drift across its length. Dense material gets a shorter overlap. The scores keep their written pitch and tempo.
 - **Echo** hands the outgoing pulse to the incoming downbeat with a short, tempo-synced decaying tail. The planner uses it when different tempos, meters or harmonies would compete in a long blend.

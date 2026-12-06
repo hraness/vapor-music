@@ -1,3 +1,4 @@
+import {isTransitionPlan} from '../track/dj-contract.mjs';
 // Two independent rendering workers feed one AudioContext. Incoming PCM must cover
 // the overlap before we automate either fader. The browser's audio clock runs the
 // envelopes and the guard loop even when the tab isn't drawing animation frames.
@@ -10,12 +11,6 @@ const ramp = (param, from, to, when, duration) => {
 };
 const stop = source => { try { source?.stop(); } catch { /* already ended */ } };
 
-function usable(plan) {
-  return plan?.version === 1 && ['cut', 'blend', 'echo'].includes(plan.strategy) &&
-    [plan.at, plan.incomingAt].every(n => Number.isFinite(n) && n >= 0) &&
-    Number.isFinite(plan.duration) && plan.duration > 0 && plan.duration <= 30 &&
-    [plan.outgoingBpm, plan.incomingBpm].every(bpm => Number.isFinite(bpm) && bpm >= 20 && bpm <= 300);
-}
 
 const smooth = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const echoLevel = (seconds, duration) => .30 * smooth(seconds / .06) * smooth((duration - seconds) / .10);
@@ -231,7 +226,7 @@ export function createDJPlayback(options, createDeck, rate) {
     emit(j, 'scheduled');
   }
   function transition(score, plan) {
-    if (disposed || !current.deck.playing || job || !usable(plan)) {
+    if (disposed || !current.deck.playing || job || !isTransitionPlan(plan)) {
       const message = job ? 'A transition is already active' : 'A transition needs a playing score and a finite cue';
       return Promise.resolve({status: 'failed', plan, message});
     }

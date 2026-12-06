@@ -1,5 +1,6 @@
 // The DJ handoff is a normal, complete score. Browser ownership and audio
 // scheduling live with the player; the same musical plan runs in Node or a tab.
+import {maxTransitionSeconds} from './dj-contract.mjs';
 import {documentPath} from './source.mjs';
 import {formatKey, parseChord, parseKey} from './theory.mjs';
 import {isOpenScore, parseTrack} from './parse.mjs';
@@ -132,11 +133,13 @@ export function planTransition(outgoing, incoming, {at, leadSeconds = 1.25}) {
   const soundingOut = soundingIntervals(outgoing.events), soundingIn = soundingIntervals(incoming.events);
   const earliest = Math.min(at + leadSeconds, outgoing.seconds);
   const outgoingCues = cues(outgoing, earliest, earliest + Math.min(8, 3 * barSeconds(current)));
-  const opening = incoming.sections[0];
+  // Jump directly to the first sounding bar, including after a long composed rest.
   const firstSound = incoming.events[0].t;
-  const incomingCues = cues(incoming, 0, Math.max(Math.min(8, 4 * barSeconds(opening)), firstSound))
+  const {section: opening, bar: firstBar} = position(incoming, Math.min(incoming.seconds, firstSound));
+  const firstAt = opening.start + firstBar * barSeconds(opening);
+  const incomingCues = cues(incoming, firstAt, firstAt + Math.min(8, 4 * barSeconds(opening)))
     .filter(c => audible(soundingIn, c.at, barSeconds(c.section)));
-  const first = incomingCues[0] ?? {at: 0, section: opening, energy: 0, phrase: true};
+  const first = incomingCues[0] ?? {at: firstAt, section: opening, energy: 0, phrase: firstBar % 4 === 0};
   const sameMeter = outgoing.track.meter[0] === incoming.track.meter[0] && outgoing.track.meter[1] === incoming.track.meter[1];
   let best, rank = -Infinity;
   for (const a of outgoingCues) for (const b of incomingCues) {
@@ -144,14 +147,14 @@ export function planTransition(outgoing, incoming, {at, leadSeconds = 1.25}) {
     // A natural-speed mix may drift at most an eighth of a beat throughout.
     // The loudness envelope is short in dense arrangements or big energy jumps.
     const bars = Math.max(a.energy, b.energy) > 68 || Math.abs(a.energy - b.energy) > 32 ? 1 : 2;
-    const available = Math.min(a.section.end - a.at, b.section.end - b.at);
+    const available = Math.min(maxTransitionSeconds, a.section.end - a.at, b.section.end - b.at);
     const duration = Math.min(bars, Math.floor((available + eps) / length)) * length;
     if (!duration || !sameMeter || a.section.beatsPerBar !== b.section.beatsPerBar ||
         duration * Math.abs(a.section.tempo - b.section.tempo) / 60 > .125 ||
         duration > b.section.end - b.at + eps || !harmonyMatches(a, b, duration)) continue;
     if (!audible(soundingOut, a.at, duration) || !audible(soundingIn, b.at, duration)) continue;
     const quality = (a.phrase ? 3 : 0) + (b.phrase ? 2 : 0) + duration / length
-      - Math.abs(a.energy - b.energy) / 35 - (a.at - earliest) / length - b.at / incomingLength;
+      - Math.abs(a.energy - b.energy) / 35 - (a.at - earliest) / length - (b.at - firstAt) / incomingLength;
     if (quality > rank) {
       rank = quality;
       best = {version: 1, strategy: 'blend', at: a.at, duration, incomingAt: b.at, barSeconds: length,

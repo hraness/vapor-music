@@ -47,7 +47,7 @@
         "incomingAt": {"$ref": "#/$defs/seconds"},
         "outgoingBpm": {"$ref": "#/$defs/tempo"},
         "incomingBpm": {"$ref": "#/$defs/tempo"},
-        "duration": {"type": "number", "exclusiveMinimum": 0},
+        "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 30},
         "barSeconds": {"type": "number", "exclusiveMinimum": 0},
         "reason": {"type": "string"}
       }
