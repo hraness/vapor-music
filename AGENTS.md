@@ -1,0 +1,50 @@
+# Vapor Music (`vapor-music`): agent and engineering guidelines
+
+`vapor-music` (`vaportown/vapor-music`) is the zero-dependency JavaScript score language, synthesizer, mixer, DJ transition planner, and generative composer behind `vapor.town/music`.
+
+## Verification & architecture
+
+- **`track/` (`parse.mjs`, `perform.mjs`, `catalog.mjs`, `idioms.mjs`, `theory.mjs`, `language.mjs`, `dj.mjs`)**: Pure text-to-notes and editor/DJ layer. Parses URL-safe `v19.*` score strings, voices chords, resolves drum and part idioms, provides UTF-16 source-range tokenization, diagnostics, and completions (`vapor-music/language`), and plans beat-aligned DJ handoffs (`vapor-music/dj`) without touching audio APIs.
+- **`audio/` (`mixer.mjs`, `patches.mjs`, `fx.mjs`, `play.mjs`, `dj-play.mjs`, `worker.mjs`, `engines/*`)**: Eight synthesis engines, ~120 instrument patches, fixed-order insert effects, shared room, echo, and granular cloud sends, automatic loudness balancing, and dual-deck Web Audio worker playback.
+- **`compose/` (`styles.mjs`, `generate.mjs`, `evolve.mjs`)**: Style recipes, crossover generator, context-aware track continuation, melody writer, and scene-by-scene `evolve()`.
+- **`check.mjs`**: Deterministic score linter returning structured warnings and playback diagnostics for writers and language models.
+- **`score.mjs`, `sound.mjs`, `runtime/`**: Archived binary score and sound engines (editions v1 through v18), preserved so historical signed URLs replay identically.
+
+Run the verification suite before committing:
+
+```bash
+node tools/reference.mjs --check
+npm test
+```
+
+When TypeScript `tsc` is installed in the environment, also run `npm run typecheck`. When changing synthesis patches, effects, or mix balance, inspect acoustic metrics with:
+
+```bash
+node tools/listen.mjs "<score-url>" --png mix.png --stems
+node tools/audit.mjs pad
+```
+
+## Generated reference and documentation gates
+
+- **Never hand-edit `docs/reference.md`**: `docs/reference.md` and the palette section of `skill/SKILL.md` (`<!-- palette:start -->` through `<!-- palette:end -->`) are generated from `track/`, `audio/`, and `compose/` tables by `node tools/reference.mjs`. After modifying any instrument, effect, idiom, scale, room, or style table, run:
+  ```bash
+  node tools/reference.mjs
+  ```
+- **Documentation tests (`test/open-docs.test.mjs`)**:
+  - Every `v19.*` score URL in `README.md`, `docs/language.md`, `docs/composing.md`, and `skill/SKILL.md` is parsed and validated by `npm test` and must produce zero warnings.
+  - Every `` `~idiom` `` token named in those documents must exist in `kitIdioms` or `clipIdioms`.
+  - Every release tarball URL in documentation must match the exact `version` in `package.json` (`releases/download/v<version>/vapor-music-<version>.tgz`). Never write unpinned `npx vapor-music ` in docs.
+
+## Public repository hygiene
+
+- Keep all code, examples, and docs free of personal `/Users/` paths, private hostnames, and secrets.
+- Every GitHub Actions workflow in `.github/workflows/` must declare top-level `permissions:` and pin external actions to 40-character commit SHAs.
+
+## Writing and documentation standards (`WRITING.md` & `STYLE.md`)
+
+All coding and writing agents must read and obey synced [`WRITING.md`](WRITING.md) and [`STYLE.md`](STYLE.md) (canonical source in `vaportown/.github`) before touching any copy, `README.md`, `docs/*.md` (excluding machine-generated `docs/reference.md`), `skill/SKILL.md`, or CLI help and error text:
+
+- **Builder-to-builder register:** Lead with what a writer or listener can do in concrete developer English, state the mechanism in one sentence, and show a playable score URL or runnable command immediately.
+- **Punctuation and casing:** Zero em dashes (`U+2014`) in authored prose, Oxford comma everywhere, sentence case for headings and table headers, and zero exclamation marks or all-caps emphasis.
+- **Banned lexicon:** Never use AI-slop vocabulary (*delve, seamless, robust, powerful, unlock, empower, elevate, landscape, harness* as a verb, *battle-tested, first-class*), filler intensifiers (*simply, just, easily, effortlessly, cleanly, genuinely, really*), self-grading adjectives (*calm, honest, plain, clear, real, checked, lightweight, thoughtful*), or PR-diff markers (*now, no longer, still, existing, formerly, v0.2*) outside changelogs.
+- **Canonical names and URLs:** Write `Vapor` and `Vapor Music` in prose (`vapor-music` for the CLI and package). Point every repository URL to `vaportown/*` (never `hraness/*`).

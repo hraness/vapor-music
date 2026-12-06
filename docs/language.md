@@ -1,6 +1,6 @@
 # The score language
 
-A Vapor Music score is plain text that fits in a URL. Open the URL and it plays.
+A Vapor Music score is URL-safe ASCII text that fits in a link. Open the URL and it plays.
 
 ```
 https://vapor.town/music/v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs
@@ -8,20 +8,20 @@ https://vapor.town/music/v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/ke
 
 Everything after `/music/` is the score. It is a list of lines separated by `/`. There are four kinds of line, told apart by how they begin:
 
-| line | looks like | means |
+| Line | Example | Meaning |
 |---|---|---|
 | version and title | `v19.First-Light` | always first; words of the title are joined with `-` |
 | setting | `tempo=118` | lowercase name, `=`, value |
 | part | `keys:epiano.cho30` | lowercase name, `:`, an instrument, then optional words |
 | scene | `A=chords:Am,F;keys:x-x-` | capitalized name, `=`, fields separated by `;` |
 
-Only these characters are needed, and all of them survive in a URL without escaping: letters, digits and `- . _ ~ , ; : = + /`. Sharps are written `s` (`Fs`, `Cs7`); a typed `#` is read as one.
+Only these characters are needed, and all of them survive in a URL without escaping: letters, digits, and `- . _ ~ , ; : = + /`. Sharps are written `s` (`Fs`, `Cs7`); a typed `#` is read as one.
 
 Nothing in a score can make it fail to play. A word the language does not know is skipped and reported; `vapor-music check <url>` lists every such report with its place.
 
 ## Settings
 
-| setting | example | meaning | default |
+| Setting | Example | Meaning | Default |
 |---|---|---|---|
 | `tempo` | `tempo=96` | beats a minute, 20–300 | 100 |
 | `key` | `key=Eb`, `key=Cm`, `key=D.dor` | tonic and scale; see the scale list in the [reference](reference.md) | C major |
@@ -32,11 +32,11 @@ Nothing in a score can make it fail to play. A word the language does not know i
 | `seed` | `seed=7` | varies the performance's small choices | 1 |
 | `space` | `space=plate`, `space=hall.decay40` | the room parts send to with `rev` | hall |
 | `echo` | `echo=8d.fb45` | the delay parts send to with `dly`: a note length (`4 8 8d 8t 16`), then `fb` feedback, `tone`, `ping` (ping-pong), `wow` | 8d.fb42 |
-| `cloud` | `cloud=size140.dens55` | the granular cloud parts send to with `grain`: `size` ms, `dens`, `scatter`, `pitch` semitones, `fb`, `spread` | — |
+| `cloud` | `cloud=size140.dens55` | the granular cloud parts send to with `grain`: `size` ms, `dens`, `scatter`, `pitch` semitones, `fb`, `spread` | None |
 | `master` | `master=glue40.tape20` | the finish on the whole mix: `glue`, `sat`, `air`, `low`, `wide`, `tape`, `ceil`, `gain` | glue35.sat12 |
 | `form` | `form=Intro.A.A.B.A` | the order scenes play in | each scene once, in the order written |
 | `auto` | `auto=off` | whether a player may keep composing past the end | on |
-| `by` | `by=Ada` | who wrote it | — |
+| `by` | `by=Ada` | who wrote it | None |
 
 ## Parts
 
@@ -52,7 +52,7 @@ The name begins with a lowercase letter; letters and digits follow. It is how sc
 
 Words after the instrument are separated by dots. A word is a name with a number (`cho30`, `vol-3`), with two numbers joined by `_` (`lp800_40`: cutoff, then resonance), or with a value after `=` (`vowel=ai`). There are three kinds, and the reference lists each:
 
-- **Effects** (`lp hp drive crush cho pha trem duck pan rev dly grain` …) process the part's sound. They are applied in one fixed order, so the order they are written in does not matter. `rev`, `dly` and `grain` are sends to the shared room, echo and cloud.
+- **Effects** (`lp hp drive crush cho pha trem duck pan rev dly grain` …) process the part's sound. They are applied in one fixed order, so the order they are written in does not matter. `rev`, `dly`, and `grain` are sends to the shared room, echo, and cloud.
 - **Sound design** (`cut res atk dec sus rel det uni sub vib port vowel` …) reshapes the instrument itself.
 - **Performance** (`vel oct reg gate vo n strum lag frame`) changes how the part is played.
 
@@ -68,7 +68,7 @@ A=chords:Am9,Fmaj7,C,G;drums:~house;bass:1-------,1-----5-;keys:.x-.x-.x
 
 The fields of a scene:
 
-| field | example | meaning |
+| Field | Example | Meaning |
 |---|---|---|
 | `chords` | `chords:Am9,Fmaj7,C,G` | one chord a bar; this also sets how many bars the scene has |
 | a part's name | `keys:.x-.x-.x` | what that part plays (a *clip*); a part not named is silent |
@@ -101,7 +101,7 @@ Am9   Fmaj7   C   G13   Ebmaj9s11   Bb7b9   Dsus2   F6   Csdim7   E7alt   Fs7s9
 i9    bVImaj7 III bVII13
 ```
 
-Qualities: nothing (major), `m`, `7`, `maj7`, `m7`, `6`, `69`, `9`, `11`, `13`, `maj9`, `m9`, `m11`, `dim`, `dim7`, `m7b5`, `aug`, `sus`, `sus2`, `5`, `add9`, `alt`, and alterations `b5 s5 b9 s9 s11 b13` in any combination after a quality. Straight after a root letter `b` and `s` are the root's own flat and sharp (`Cb5` is a C-flat power chord), so to alter a plain triad write `maj` first: `Cmajs11`. Roman numerals take the same qualities; a lowercase numeral is minor (`ii7` is a minor seventh). Numerals are counted from the major scale of the tonic, so in A minor the chord on F is `bVI` and on G `bVII`.
+Qualities: nothing (major), `m`, `7`, `maj7`, `m7`, `6`, `69`, `9`, `11`, `13`, `maj9`, `m9`, `m11`, `dim`, `dim7`, `m7b5`, `aug`, `sus`, `sus2`, `5`, `add9`, `alt`, and alterations `b5 s5 b9 s9 s11 b13` in any combination after a quality. Immediately after a root letter, `b` and `s` mark the root's own flat and sharp (`Cb5` is a C-flat power chord), so to alter a bare major triad write `maj` first: `Cmajs11`. Roman numerals take the same qualities; a lowercase numeral is minor (`ii7` is a minor seventh). Numerals are counted from the major scale of the tonic, so in A minor the chord on F is `bVI` and on G `bVII`.
 
 `_` puts another note in the bass: `C_E` (C over E), `G7_3` (third in the bass), `IV_5`.
 
@@ -111,7 +111,7 @@ A clip is what one part plays. Bars are separated by commas; if the scene has mo
 
 Each bar is a row of steps that divide it evenly. Eight steps are eighth notes; sixteen are sixteenths; twelve are triplets; four are quarters.
 
-| step | meaning |
+| Step | Meaning |
 |---|---|
 | a note | starts a note (what counts as a note depends on the part; see below) |
 | `-` | holds the note before it |
@@ -124,15 +124,15 @@ A whole bar of `.` or of one note can be written once: `x` holds the chord for t
 
 - **Chord parts** (keyboards, guitars, pads, plucks, and the sections: `strings`, `brass`, `choir`): `x` plays the whole chord, voiced for the instrument and led smoothly from the chord before. Digits pick single notes of that voicing from the bottom up, so `1234` climbs it and `1232` rocks. `X` is an accented chord and `o` a soft one. On guitars `D` and `U` are down and up strums.
 - **Bass parts**: digits are degrees above the chord's root. `1` is the root, `5` the fifth, `3` the third, `7` the seventh, `8` the octave. `1-------,1-----5-` is a held root, then a root with a fifth pickup.
-- **Melody parts** (leads, winds, solo strings and brass, mallets, `voice`): digits are degrees of the key's scale. In A minor `1` is A, `3` is C, `5` is E: the minor third is already `3`, and `b` or `s` before a digit steps outside the scale.
+- **Melody parts** (leads, winds, solo strings and brass, mallets, and `voice`): digits are degrees of the key's scale. In A minor `1` is A, `3` is C, and `5` is E: the minor third is already `3`, and `b` or `s` before a digit steps outside the scale.
 
 The [reference](reference.md) says which way each instrument reads. `x` plays the whole chord on any pitched instrument, so a melody instrument can hold a pad (`flute:x`), and on a field sound it plays the texture for the scene.
 
-Any part can read any way: begin the clip with `K` (key degrees), `R` (root degrees) or `V` (voicing notes). `keys:K5-3-2-1-` makes a keyboard play a melody.
+Any part can read any way: begin the clip with `K` (key degrees), `R` (root degrees), or `V` (voicing notes). `keys:K5-3-2-1-` makes a keyboard play a melody.
 
 Letters before a note change it:
 
-| prefix | meaning | prefix | meaning |
+| Prefix | Meaning | Prefix | Meaning |
 |---|---|---|---|
 | `u` | an octave up (`uu` two) | `a` | accent |
 | `d` | an octave down | `g` | ghost: very soft |
@@ -179,7 +179,7 @@ The package is three layers that can be used alone: `vapor-music/track` (text �
 
 ### Editors and agent authors
 
-`vapor-music/language` accepts a compact score, a full listening URL, or a multiline editor buffer. On separate lines write the version, settings, parts and scenes. Indent fields to continue a scene. The returned `score` joins the lines for playback and sharing.
+`vapor-music/language` accepts a compact score, a full listening URL, or a multiline editor buffer. On separate lines write the version, settings, parts, and scenes. Indent fields to continue a scene. The returned `score` joins the lines for playback and sharing.
 
 ```js
 import {tokenizeScore, analyzeScore, completeScore} from 'vapor-music/language';
@@ -192,8 +192,8 @@ const completion = completeScore(source, offset);
 // {from: 21, to: 27, options: [{label: 'epiano', detail: 'Tine electric piano · keys'}]}
 ```
 
-All locations are zero-based UTF-16 offsets into the **original** input, with an exclusive end. Use `source.slice(from, to)` to display a range or `textarea.setSelectionRange(from, to)` to navigate there. Locations account for URL prefixes, percent escapes, indentation and CRLF. Tokens are sorted and non-overlapping. Gaps, including layout whitespace, can be rendered as ordinary text.
+All locations are zero-based UTF-16 offsets into the **original** input, with an exclusive end. Use `source.slice(from, to)` to display a range or `textarea.setSelectionRange(from, to)` to navigate there. Locations account for URL prefixes, percent escapes, indentation, and CRLF. Tokens are sorted and non-overlapping. Gaps, including layout whitespace, can be rendered as ordinary text.
 
-Symbols identify part and scene declarations in writing order. Diagnostics come from the same parser, performance and lint checks as `check()`. Run analysis after a pause in typing or in a worker for a long piece. Both location fields are `null` for a whole-score finding or a warning without a reliable location. Completion uses the current instrument catalog, declared parts and scenes, scene fields and idioms. It filters by the prefix before the caret. Replace the entire range with the selected label.
+Symbols identify part and scene declarations in writing order. Diagnostics come from the same parser, performance, and lint checks as `check()`. Run analysis after a pause in typing or in a worker for a long piece. Both location fields are `null` for a whole-score finding or a warning without a reliable location. Completion uses the current instrument catalog, declared parts and scenes, scene fields, and idioms. It filters by the prefix before the caret. Replace the entire range with the selected label.
 
-Agents can pipe a buffer to `vapor-music inspect -`, or pass a quoted listening URL. Add `--offset N` to include a `completion` object for a cursor position. Stdout is one JSON object with `score`, `tokens`, `symbols` and `diagnostics`. An unreadable score returns an error diagnostic in the object. The command exits successfully when it returns analysis, including when it finds errors. Invalid command arguments exit with status 1.
+Agents can pipe a buffer to `vapor-music inspect -`, or pass a quoted listening URL. Add `--offset N` to include a `completion` object for a cursor position. Stdout is one JSON object with `score`, `tokens`, `symbols`, and `diagnostics`. An unreadable score returns an error diagnostic in the object. The command exits successfully when it returns analysis, including when it finds errors. Invalid command arguments exit with status 1.
