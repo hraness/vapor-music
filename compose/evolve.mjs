@@ -5,6 +5,7 @@ import {instrument, lane as laneId} from '../track/catalog.mjs';
 import {sceneFields, sceneChanges} from '../track/changes.mjs';
 import {writeScenes, randomSource} from './generate.mjs';
 import {writeLine} from './melody.mjs';
+import {writeEnding} from './transitions.mjs';
 
 // Evolving a score: given a track, write one more scene and append it to the
 // form. Each call is one small, explainable move (a lift, a turn of harmony,
@@ -23,7 +24,7 @@ const kitFeels = [['~house', '~deep', '~techno', '~disco', '~trance', '~synthpop
 // A part plays in a scene when it has a clip that is not a rest, or (for a kit) any lane that is not one.
 const playing = (fields, id) => {
   const clip = fields.get(id);
-  if (clip !== undefined) return clip !== '.';
+  if (clip && clip !== '.') return true;
   for (const [key, value] of fields) if (key.startsWith(id + '.') && laneId(key.slice(id.length + 1)) && value !== '.') return true;
   return false;
 };
@@ -56,7 +57,7 @@ export function evolve(input, {seed = null, choose = null} = {}) {
   }
   const home = sceneFields(track, full);
   const keyOf = fields => { const k = fields.get('key'); if (!k || k === '.') return track.key; try { return parseKey(k); } catch { return track.key; } };
-  const hasKit = parts.some(part => part.entry.kind === 'kit' && playing(home, part.id));
+  const homeKit = parts.find(part => part.entry.kind === 'kit' && playing(home, part.id));
   const clean = fields => { for (const key of [...fields.keys()]) if (/\.(lp|hp|oct|dly|rev|grain|vol)$/.test(key)) fields.delete(key); fields.delete('energy'); fields.delete('into'); return fields; };
   const rewriteLines = (fields, variant) => {
     // Any composed line (written in the key frame) is rewritten to fit the scene's chords.
@@ -87,7 +88,6 @@ export function evolve(input, {seed = null, choose = null} = {}) {
       if (kit && !fields.has(kit.id + '.tb')) choices.push(() => { fields.set(kit.id + '.tb', '--6---6---6---6-'); said.push('tambourine on the offbeats'); });
       if (arps.length) choices.push(() => { const part = pick(arps); fields.set(part.id + '.dly', '42'); said.push(part.id + ' trails more echo'); });
       for (let i = 0; i < 2 && choices.length; i++) choices.splice(Math.floor(r() * choices.length), 1)[0]();
-      fields.set('into', hasKit ? 'fill' : 'none');
       return {fields, about: said.join('; ') || 'the groove holds', repeat: 2};
     },
     Turn() {
@@ -101,7 +101,6 @@ export function evolve(input, {seed = null, choose = null} = {}) {
       if (!fields.get('key') || fields.get('key') === '.') ways.push(() => { const tonic = pitchClassName(mod(key.tonic + (minor ? 3 : 2), 12)); fields.set('key', tonic + (key.scale === 'maj' ? '' : key.scale === 'min' ? 'm' : '.' + key.scale)); return 'the key lifts'; });
       const about = pick(ways)();
       rewriteLines(fields, 3);
-      fields.set('into', hasKit ? 'fill' : 'crash');
       return {fields, about, repeat: 1};
     },
     Break() {
@@ -117,7 +116,7 @@ export function evolve(input, {seed = null, choose = null} = {}) {
       const bed = parts.find(part => part.entry.family === 'pad' && playing(fields, part.id))
         ?? parts.find(part => part.entry.role === 'chords' && part.entry.kind === 'pitched' && playing(fields, part.id));
       if (bed) fields.set(bed.id + '.lp', '700~9000');
-      fields.set('energy', '55'); fields.set('into', hasKit ? 'build2' : 'rise');
+      fields.set('energy', '55');
       return {fields, about: (out.length ? out.join(' and ') + (out.length > 1 ? ' drop out' : ' drops out') : 'everything thins') + (bed ? '; ' + bed.id + ' slowly opens' : ''), repeat: 1};
     },
     Peak() {
@@ -131,7 +130,7 @@ export function evolve(input, {seed = null, choose = null} = {}) {
       rewriteLines(fields, 5);
       const arp = parts.find(part => part.entry.family === 'pluck' && playing(fields, part.id));
       if (arp) fields.set(arp.id + '.oct', '1');
-      fields.set('energy', '100'); fields.set('into', hasKit ? 'fill' : 'crash');
+      fields.set('energy', '100');
       return {fields, about: 'everyone plays' + (said.length ? '; ' + said.join(', ') : ''), repeat: 2};
     },
     Groove() {
@@ -143,7 +142,6 @@ export function evolve(input, {seed = null, choose = null} = {}) {
         if (pool) swaps.push(() => { const next = pick(pool.filter(name => name !== clip)); for (const key of [...fields.keys()]) if (part.entry.kind === 'kit' && key.startsWith(part.id + '.')) fields.delete(key); fields.set(part.id, next); return part.id + ' switches to ' + next.slice(1); });
       }
       const about = swaps.length ? pick(swaps)() : 'back to the groove';
-      fields.set('into', hasKit ? 'fill' : 'none');
       return {fields, about: 'back home; ' + about, repeat: 2};
     }
   };
@@ -154,12 +152,19 @@ export function evolve(input, {seed = null, choose = null} = {}) {
   const candidates = next.map(move => ({move, ...options[move]()}));
   const finish = index => {
     const chosen = candidates[Math.max(0, Math.min(candidates.length - 1, index | 0))];
+    const kitPlaying = homeKit && playing(chosen.fields, homeKit.id);
+    const entering = !!homeKit && !kitPlaying && chosen.move === 'Break'; // a Break is followed by a Peak
+    writeEnding(chosen.fields, r, {
+      kit: kitPlaying || entering ? homeKit.id : null, groove: homeKit && home.get(homeKit.id),
+      entering, lift: chosen.move === 'Break', repeat: chosen.repeat > 1,
+      canStop: false // an arbitrary handwritten bar may have only one sounding beat
+    });
     // The number counts evolved scenes; it steps past any name the score already uses.
     let number = count + 1;
     while (track.scenes.some(scene => scene.name === chosen.move + number)) number++;
     const name = chosen.move + number;
     const known = track.scenes.map(scene => ({name: scene.name, fields: sceneFields(track, scene.name)}));
-    const [line] = writeScenes([{name, fields: chosen.fields}], known);
+    const [line] = writeScenes([{name, fields: chosen.fields}], known, parts.filter(part => part.entry.kind === 'kit').map(part => part.id));
     track.scenes.push(parseTrack('v' + track.version + '/' + line).scenes[0]);
     if (ending) track.form.pop();
     for (let i = 0; i < chosen.repeat; i++) track.form.push(name);
