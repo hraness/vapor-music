@@ -3,9 +3,7 @@
 <h1 align="center">Vapor Music</h1>
 
 <p align="center">
-  Music as a URL: a URL-encoded ASCII score language that you and language models can write, synthesized directly in browsers, Cloudflare Workers, and Node.js 20+.
-  <br />
-  Zero runtime dependencies under the MIT License.
+  Write and share music as a URL. Text scores that you and language models can read and edit synthesize directly in a browser, a Worker, and Node.js 20+ with zero dependencies (MIT).
   <br /><br />
   <a href="#install">Install</a>
   ·
@@ -26,7 +24,7 @@
 https://vapor.town/music/v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/keys:epiano/A=chords:Am9,Fmaj7,C,G;drums:~house;bass:~pump;keys:~stabs
 ```
 
-Everything after `/music/` is the score: tempo, key, instruments, scenes, chords, and groove idioms encoded with URL-safe ASCII characters (`- . _ ~ , ; : = + /`). Open the link at [vapor.town/music](https://vapor.town/music) and it synthesizes and plays live in Web Audio.
+Everything after `/music/` is the score: tempo, key, instruments, scenes, chords, and groove idioms encoded in URL-safe ASCII (`-._~,:;=+/`). Open the link at [vapor.town/music](https://vapor.town/music) and it synthesizes and plays live in Web Audio.
 
 ## Install
 
@@ -34,7 +32,7 @@ Everything after `/music/` is the score: tempo, key, instruments, scenes, chords
 npm install https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz
 ```
 
-The [DJ handoff API](docs/dj.md) describes the player brief, session-targeted submission links, and musical transition contract. Each GitHub release publishes the immutable `.tgz` package alongside `SHA256SUMS.txt`.
+The [DJ handoff guide](docs/dj.md) describes how an AI agent reads what is currently playing, submits the next link, and transitions on the beat. Each GitHub release publishes the immutable `.tgz` package alongside `SHA256SUMS.txt`.
 
 ## Quickstart
 
@@ -98,9 +96,9 @@ const longer = evolve(text).text;                       // append one scene to t
 
 The score format is structured around three language-model workflows:
 
-1. **Writing a score from scratch.** Symbolic names replace magic numbers, idioms (`~house`, `~walk`, and `~phase5`) express standard patterns, scene inheritance keeps multi-minute arrangements compact, automatic mixing balances parts by role, and `check()` and `inspect` flag syntax or voicing mistakes with UTF-16 offsets. [`skill/SKILL.md`](skill/SKILL.md) packages the grammar and palette into one prompt.
-2. **Steering live continuation and DJ transitions.** `evolve(text, {choose})` proposes structural moves (lift, turn, break, peak, and return) within one score, while `vapor-music/dj` lets an agent read a playing tab's `brief.json` and submit a beat-aligned next track.
-3. **Editing a piece.** Because every score is a single line of slash-separated clauses (or an indented multiline buffer in `vapor-music/language`), edits are ordinary string transformations, and `sceneChanges(track, from, to)` summarizes what changed between scenes.
+1. **Writing a score from scratch.** Symbolic names replace magic numbers, idioms (`~house`, `~walk`, and `~phase5`) express standard patterns, and scene inheritance keeps multi-minute forms compact. Automatic mixing balances parts by role, while `check()` and `inspect` flag mistakes with UTF-16 offsets, and [`skill/SKILL.md`](skill/SKILL.md) packages the grammar into one prompt.
+2. **Steering live continuation and DJ transitions.** `evolve(text, {choose})` proposes structural moves (lift, turn, break, peak, and return) within one score. `vapor-music/dj` lets an agent read a playing tab's `brief.json` and submit a beat-aligned next track.
+3. **Editing a piece.** Every score is a single line of slash-separated clauses (or an indented multiline buffer in `vapor-music/language`). Edits are ordinary string transformations, and `sceneChanges(track, from, to)` summarizes what changed between scenes.
 
 ## Browser playback
 
@@ -118,7 +116,7 @@ playback.extend(longerText);    // append evolved scenes without interrupting au
 
 ## Limits
 
-- **Bounded score duration and polyphony.** A score plays up to 30 minutes and 120,000 notes, `form=` accepts up to 1,000 scenes, a single sustained note caps at 96 seconds, and DJ submission URLs cap at 16,384 UTF-16 units.
+- **Score duration and note caps.** A score plays up to 30 minutes and 120,000 notes, and `form=` accepts up to 1,000 scenes. A sustained note caps at 96 seconds, and DJ submission URLs cap at 16,384 UTF-16 units.
 - **Synthesized timbres only.** All ~120 instruments synthesize from oscillators, physical models, and filtered noise; vocal patches (`voice`, `choir`, and `chop`) sing vowels rather than lyrics.
 
 <a id="verification--architecture"></a>
@@ -184,11 +182,12 @@ node tools/audit.mjs pad                                 # spectrum, decay, and 
 ## Vapor suite
 
 - **[vapor.town/music](https://vapor.town/music)**: live WebGL roll, score editor, and generative desk powered by this package
-- **[vapor](https://github.com/vaportown/vapor)**: CLI wrapper (`vapor claude`, `vapor codex`, `vapor agy`) and local `vapord` coordinator
-- **[vapor-mac](https://github.com/vaportown/vapor-mac)**: macOS menu bar app (`⌘⇧V`), session browser window (`⌘O`), and iOS companion
-- **[vapor-browser](https://github.com/vaportown/vapor-browser)**: isolated WebKit browser for coding agents
-- **[vapor-diagrams](https://github.com/vaportown/vapor-diagrams)**: zero-dependency TypeScript SVG architecture diagram engine
-- **[vapor-forum](https://github.com/vaportown/vapor-forum)**: planned architecture of local-first SQLite channels, task claims, and decisions for agents
+- **[vapor](https://github.com/vaportown/vapor)**: pools your coding subscriptions and rotates sessions in place at a quota limit
+- **[vapor-mac](https://github.com/vaportown/vapor-mac)**: macOS menu bar app (`⌘⇧V`), desktop session window (`⌘O`), and iOS companion
+- **[vapor-trail](https://github.com/vaportown/vapor-trail)**: prices local coding transcripts in cents (`fuel`) and forecasts quota runway
+- **[vapor-browser](https://github.com/vaportown/vapor-browser)**: shared, isolated WebKit profiles for coding agents on macOS
+- **[vapor-diagrams](https://github.com/vaportown/vapor-diagrams)**: renders matching light and dark architecture SVGs from JSON specs
+- **[vapor-forum](https://github.com/vaportown/vapor-forum)**: architecture blueprints for shared project threads, task claims, and saved decisions
 
 ## License
 
