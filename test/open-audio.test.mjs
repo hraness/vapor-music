@@ -66,6 +66,18 @@ test('rendering in slices, or from the middle, gives the same audio as rendering
   assert.ok(far < .03, 'a seek differs by ' + far);
 });
 
+test('a held pad ducks on the first pickup kick even when the kick is inside a render block', () => {
+  const p = perform(parseTrack('v19.Pickup/tempo=113/human=0/d:k909/p:warm.duck90/A=chords:C;d.k:---x;p:x'));
+  const firstKick = Math.ceil(44100 * p.events.find(e => e.lane === 'k').t);
+  const together = createRenderer(p, {solo: 1}), split = createRenderer(p, {solo: 1});
+  together.render(firstKick - 100);
+  split.render(firstKick - 100);
+  const acrossKick = together.render(256)[0].subarray(100);
+  split.render(100);
+  const afterKick = split.render(156)[0];
+  for (let i = 0; i < afterKick.length; i++) assert.ok(Math.abs(afterKick[i] - acrossKick[i]) < 1e-6);
+});
+
 test('the stream carries on into a grown score without a gap', () => {
   const text = generate({style: 'club', seed: 5}), grown = evolve(text).text;
   const queue = [], out = [];

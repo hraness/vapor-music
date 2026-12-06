@@ -302,7 +302,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
   for (const part of parts) [part.L, part.R] = buffers();
 
   const boundaries = sections.map(sec => Math.round(sec.start * rate));
-  let position = Math.max(0, Math.min(total, Math.round(from * rate))), sectionIndex = 0, kickIndex = 0;
+  let position = Math.max(0, Math.min(total, Math.round(from * rate))), sectionIndex = 0, kickIndex = -1;
   if (position) for (const part of parts) {
     // Skip what is over; keep what is still ringing.
     while (part.next < part.voices.length) {
@@ -322,8 +322,8 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
     ctx.time = time; ctx.beat = sec.startBeat + (time - sec.start) / spb; ctx.beatStep = 1 / (spb * rate);
     ctx.beatsPerBar = sec.beatsPerBar; ctx.secondsPerBeat = spb;
     while (kickIndex < kicks.length - 1 && kicks[kickIndex + 1] <= time) kickIndex++;
-    while (kickIndex > 0 && kicks[kickIndex] > time) kickIndex--;
-    const lastKick = kicks.length && kicks[kickIndex] <= time ? kicks[kickIndex] : -10, nextKick = kicks[kickIndex + 1] ?? Infinity;
+    // Before the very first kick it is the upcoming onset, even in a sparse intro.
+    const lastKick = kicks[kickIndex] ?? -10, nextKick = kicks[kickIndex + 1] ?? Infinity;
     ctx.sinceKick = i => { const t = time + i / rate; return t >= nextKick ? t - nextKick : t - lastKick; };
     const inScene = clamp((time - sec.start) / Math.max(.01, sec.end - sec.start), 0, 1), inTrack = clamp(time / Math.max(.01, performance.seconds), 0, 1);
 
