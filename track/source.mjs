@@ -22,4 +22,3 @@ export function documentPath(source) {
   const end = head + query.index, next = end + query[0].length;
   return {score: path.slice(head, end) + path.slice(next), offsets: offsets.slice(head, end).concat(offsets.slice(next))};
 }
-

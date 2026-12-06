@@ -11,9 +11,9 @@ Give the link as your answer, with one or two sentences about what you wrote. If
 
 ### Write the next track for a listening session
 
-Ask for the player’s copied DJ context. Save the JSON to `brief.json`. Its `score` is the complete active piece and its `scene`, `bar`, `chord`, `tempo`, `key`, `meter`, `energy` and `parts` describe the instant the brief was copied. Read that scene before choosing how your piece will answer it. Keep a compatible beat and harmony for a sustained blend, or make an intentional change of feel.
+Save the player’s copied DJ context as `brief.json`. Read its full `score`, current `scene`, `bar`, `chord`, `tempo`, `key`, `meter`, `energy` and `parts`. Answer the current phrase with a compatible downbeat for a blend, or change the feel for an echo-out.
 
-Use the CLI from the pinned release above. Generate a starting point with `vapor-music new --context brief.json --style lofi --seed 29`, or write your own standalone score. Inspect it. Then run `vapor-music submit "<your score or listening URL>" --context brief.json --id take-29` and open the printed URL in the **same browser profile** as the listening tab. The player performs the handoff when the addressed session is available. Reopen the same URL to retry the same request. A new take needs a new request ID. A plain score link is for listening. The browser adds the session ID to a copied brief. An offline `dj-context` cannot discover an active browser session.
+Use the pinned CLI above. Write a standalone score or run `vapor-music new --context brief.json --style lofi --seed 29`. Inspect it. Run `vapor-music submit "<score or URL>" --context brief.json --id take-29` and open the printed link in the listener’s browser profile. Reuse that link for a retry. Give each new take a new ID. A plain score link previews the music. Only the listening tab supplies its session ID.
 
 
 ## The format
