@@ -3,7 +3,7 @@
 import {check} from '../check.mjs';
 import {decodeSegment, fieldAliases, lineKind, parseParams, parseTrack, resolveScene, reservedPartNames, sceneWords, scoreStart, settingAliases, wordAliases} from './parse.mjs';
 import {instrument, instruments, lane} from './catalog.mjs';
-import {clipIdioms, expandIdiom, kitIdioms} from './idioms.mjs';
+import {clipIdioms, expandIdiom, idiomFrame, kitIdioms} from './idioms.mjs';
 
 function documentPath(source) {
   let path = '';
@@ -244,8 +244,8 @@ export function completeScore(source, offset) {
   if (slot.kind === 'idiom') {
     const entry = instrument(parts.get(slot.target)?.instrument);
     const catalog = entry?.kind === 'kit' ? kitIdioms : clipIdioms;
-    if (entry && entry.kind !== 'field') for (const [name, patterns] of Object.entries(catalog)) {
-      add('~' + name, entry.kind === 'kit' ? Object.keys(patterns).join(' + ') : expandIdiom(name, entry.frame));
+    if (entry) for (const [name, patterns] of Object.entries(catalog)) {
+      add('~' + name, entry.kind === 'kit' ? Object.keys(patterns).join(' + ') : expandIdiom(name, idiomFrame(entry)));
     }
   }
   const prefix = decodeSegment(source.slice(slot.from, offset)).toLowerCase();

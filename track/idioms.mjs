@@ -111,6 +111,9 @@ export const clipIdioms = table({
   drone: {K: '1+5', R: '1+5', V: 'x'}
 });
 
+/** The pattern vocabulary used by an instrument, including field recordings. */
+export const idiomFrame = entry => entry.kind === 'kit' ? 'kit' : entry.frame ?? 'V';
+
 /** Expand `~name` for a kit (lanes) or a pitched part (clip text in the given frame). Unknown names warn and return null. */
 export function expandIdiom(name, frame, warn) {
   if (frame === 'kit') {

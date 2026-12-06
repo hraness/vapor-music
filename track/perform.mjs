@@ -3,7 +3,7 @@ import {parseChord, parseKey, degreeSemitones, chordDegreeSemitones, voiceChord,
 import {resolveScene, numberArg, sceneWords} from './parse.mjs';
 import {instrument as lookup, lane as laneId, lanes} from './catalog.mjs';
 import {readClip, readChords} from './clips.mjs';
-import {expandIdiom} from './idioms.mjs';
+import {expandIdiom, idiomFrame} from './idioms.mjs';
 import {table} from './table.mjs';
 
 // Performing turns the written score into sounding notes: it follows the form,
@@ -293,7 +293,7 @@ export function perform(track, options) {
       let text = seat.clip;
       if (!text) continue;
       const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')', {scene: section.name, clip: part.id});
-      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.kind === 'field' ? 'V' : part.entry.frame, say);
+      if (text.startsWith('~')) text = expandIdiom(text.slice(1), idiomFrame(part.entry), say);
       if (!text) continue;
       const clip = readClip(text, 'pitched', say), r = random(track.seed, s, part.id);
       const frame = part.entry.kind === 'field' ? 'F' : clip.frame ?? params.get('frame')?.[0]?.toUpperCase() ?? part.entry.frame;

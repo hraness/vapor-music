@@ -71,6 +71,10 @@ test('incomplete scores tokenize, complete and inspect without requiring a valid
   const ranges = analyzeScore(badClip).diagnostics.map(d => select(badClip,d));
   assert.ok(ranges.includes('chords:QQQ'));
   assert.ok(ranges.includes('keys:~mispelled'));
+  const texture = 'v19.Wet/atmo:rain/A=atmo:~ho';
+  const hold = completeScore(texture,texture.length).options.find(o => o.label === '~hold');
+  assert.deepEqual(hold, {label:'~hold',detail:'x'});
+  assert.deepEqual(check(texture.slice(0,-3) + hold.label).warnings, []);
   assert.ok(completeScore('v19/keys:',9).options.some(o => o.label === 'epiano'));
   assert.deepEqual(completeScore('v19',0), {from:0,to:0,options:[]});
   assert.throws(() => completeScore('v19',4), RangeError);
