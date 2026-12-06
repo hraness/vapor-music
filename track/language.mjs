@@ -1,7 +1,7 @@
 // Source-facing tools for the v19 score. All ranges address the original editor
 // buffer, including its indentation, URL prefix, escaping and line endings.
 import {check} from '../check.mjs';
-import {decodeSegment, fieldAliases, lineKind, parseParams, parseTrack, reservedPartNames, sceneWords, scoreStart, settingAliases, wordAliases} from './parse.mjs';
+import {decodeSegment, fieldAliases, lineKind, parseParams, parseTrack, resolveScene, reservedPartNames, sceneWords, scoreStart, settingAliases, wordAliases} from './parse.mjs';
 import {instrument, instruments, lane} from './catalog.mjs';
 import {clipIdioms, expandIdiom, kitIdioms} from './idioms.mjs';
 
@@ -72,12 +72,25 @@ function scan(source) {
     }
     function emit(a, b, kind) {
       const span = range(a, b);
-      if (span && a < b) tokens.push({...span, kind});
+      if (!span || a === b) return span;
+      const i = bound(a), j = bound(b);
+      if (span.to - span.from === j - i) {
+        tokens.push({...span, kind});
+      } else {
+        // A URL query can interrupt a chord before its literal sharp sign.
+        // Color both pieces without coloring the stripped query between them.
+        let first = i;
+        for (let k = i + 1; k <= j; k++) {
+          if (k < j && offsets[k] === offsets[k - 1] + 1) continue;
+          if (offsets[first] != null) tokens.push({from: offsets[first], to: offsets[k - 1] + 1, kind});
+          first = k;
+        }
+      }
       return span;
     }
     function slot(a, b, kind, target) {
       const span = range(a, b);
-      if (span) slots.push({...span, kind, target});
+      if (span && span.to - span.from === bound(b) - bound(a)) slots.push({...span, kind, target});
     }
     function split(a, b, separators, item) {
       let mark = a;
@@ -199,6 +212,7 @@ export function analyzeScore(source) {
       else if (hint?.line != null) span = lines[hint.line]?.range;
       else if (hint?.instrumentOf) span = parts.get(hint.instrumentOf)?.instrumentRange;
       else if (hint?.field) span = fields.get(hint.field);
+      else if (hint?.clip) span = fields.get(resolveScene(track, hint.scene).get(hint.clip));
       else if (hint?.part) span = parts.get(hint.part)?.parameters.get(hint.parameter);
       diagnostics.push({severity: 'warning', message, from: span?.from ?? null, to: span?.to ?? null});
     }
@@ -234,6 +248,6 @@ export function completeScore(source, offset) {
       add('~' + name, entry.kind === 'kit' ? Object.keys(patterns).join(' + ') : expandIdiom(name, entry.frame));
     }
   }
-  const prefix = source.slice(slot.from, offset).toLowerCase();
+  const prefix = decodeSegment(source.slice(slot.from, offset)).toLowerCase();
   return {from: slot.from, to: slot.to, options: options.filter(option => option.label.toLowerCase().startsWith(prefix))};
 }

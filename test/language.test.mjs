@@ -16,6 +16,8 @@ test('highlighted spans point to the original buffer across escapes, aliases and
   assert.deepEqual(result.diagnostics, []);
   assert.deepEqual(result.tokens, tokenizeScore(source));
   const byKind = kind => result.tokens.filter(t => t.kind === kind).map(t => select(source, t));
+  const sharp = 'https://vapor.town/music/v19.Test/key=F?mix=1#m';
+  assert.deepEqual(tokenizeScore(sharp).filter(t => t.kind === 'value').map(t => select(sharp,t)), ['F','#m']);
   assert.deepEqual(byKind('title'), ['%F0%9F%8E%B5']);
   assert.deepEqual(byKind('chord'), ['F%23m9', 'C7']);
   assert.deepEqual(byKind('pattern'), ['K5--', 'b3--']);
@@ -59,6 +61,16 @@ test('incomplete scores tokenize, complete and inspect without requiring a valid
   assert.deepEqual(at('/A=Int'), ['Int',['Intro','into']]);
   assert.deepEqual(at('/form=Int'), ['Int',['Intro']]);
   assert.ok(at('/Intro=d')[1].includes('dr'));
+  for (const [escaped, label] of [['%65p', 'epiano'], ['%7Eho', '~hold']]) {
+    const url = 'https://vapor.town/music/v19/keys:%65piano/A=keys:%7Eho';
+    const completion = completeScore(url, url.indexOf(escaped) + escaped.length);
+    assert.equal(select(url, completion), escaped === '%65p' ? '%65piano' : escaped);
+    assert.ok(completion.options.some(o => o.label === label));
+  }
+  const badClip = 'v19/keys:piano/A=chords:QQQ;keys:~mispelled/B=A/form=B';
+  const ranges = analyzeScore(badClip).diagnostics.map(d => select(badClip,d));
+  assert.ok(ranges.includes('chords:QQQ'));
+  assert.ok(ranges.includes('keys:~mispelled'));
   assert.ok(completeScore('v19/keys:',9).options.some(o => o.label === 'epiano'));
   assert.deepEqual(completeScore('v19',0), {from:0,to:0,options:[]});
   assert.throws(() => completeScore('v19',4), RangeError);

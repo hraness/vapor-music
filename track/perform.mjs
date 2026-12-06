@@ -81,7 +81,7 @@ function layout(track, parts, warn) {
     // `.` on a scene word hands it back to the track: its key, its tempo, full energy, no transition.
     const word = w => { const value = fields.get(w)?.value; return value === '.' ? undefined : value; };
     let key = track.key, tempo = track.tempo;
-    try { if (word('key')) key = parseKey(word('key')); } catch (error) { warn(error.message); }
+    try { if (word('key')) key = parseKey(word('key')); } catch (error) { warn(error.message, {field: fields.get('key')}); }
     if (word('tempo')) {
       const value = Number(word('tempo'));
       if (value >= 20 && value <= 300) tempo = value; else warn('Scene ' + name + ' has an unusable tempo', {field: fields.get('tempo')});
@@ -123,7 +123,7 @@ function layout(track, parts, warn) {
         }
         let chord;
         try { chord = parseChord(slot.symbol, key); }
-        catch (error) { warn(error.message); chord = spans.at(-1)?.chord ?? home; }
+        catch (error) { warn(error.message, {field: fields.get('chords')}); chord = spans.at(-1)?.chord ?? home; }
         spans.push({start, end, chord});
       }
     }
@@ -267,7 +267,7 @@ export function perform(track, options) {
       if (part.entry.kind === 'kit') {
         let laneClips = seat.lanes;
         if (seat.clip) {
-          const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')');
+          const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')', {scene: section.name, clip: part.id});
           const base = seat.clip.startsWith('~') ? expandIdiom(seat.clip.slice(1), 'kit', say) : {k: seat.clip};
           laneClips = new Map([...Object.entries(base ?? {}), ...seat.lanes]);
         }
@@ -292,7 +292,7 @@ export function perform(track, options) {
 
       let text = seat.clip;
       if (!text) continue;
-      const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')');
+      const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')', {scene: section.name, clip: part.id});
       if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.kind === 'field' ? 'V' : part.entry.frame, say);
       if (!text) continue;
       const clip = readClip(text, 'pitched', say), r = random(track.seed, s, part.id);
