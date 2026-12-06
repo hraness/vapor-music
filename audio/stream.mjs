@@ -23,6 +23,7 @@ import {describeBuses} from './describe.mjs';
 //   {type: 'error', id, message}
 
 export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm = 5, lead = 1, cache = noteCache(128), defer = fn => setTimeout(fn, 0)} = {}) {
+  let lookahead = ahead;
   let renderer = null, id = 0, epoch = 0, heard = 0, at = 0, scheduled = false, ended = false, pending = null;
   // Where two performances of a growing score part ways: the start of the first scene that differs.
   const divergence = (before, after) => {
@@ -60,7 +61,7 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
   function pump() {
     scheduled = false;
     if (!renderer || ended) return;
-    if (at - heard > ahead) return;                     // far enough ahead; the next clock message wakes us
+    if (at - heard > lookahead) return;                     // far enough ahead; the next clock message wakes us
     try {
       if (pending && at >= pending.seam - 1e-6) swap(pending.performance, 64);
       // Stop exactly on the seam so the longer score takes over on the downbeat.
@@ -78,6 +79,7 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
     handle(message) {
       try {
         if (message.type === 'load') {
+          lookahead = Number.isFinite(message.prebuffer) ? Math.max(ahead, Math.min(32, message.prebuffer)) : ahead;
           id = message.id; epoch = 0; heard = at = Math.max(0, message.from ?? 0); ended = false; pending = null;
           const performance = perform(parseTrack(message.text));
           renderer = at > 0 ? warmUp(performance, at) : open(performance, 0);

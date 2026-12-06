@@ -7,7 +7,14 @@ description: Compose original music as a URL that plays in the browser at vapor.
 
 You write a piece of music as one line of text. Put `https://vapor.town/music/` in front and it is a link that plays: synthesized in the listener's browser, with a piano roll that shows every note. The listener's browser can keep composing from where you stop.
 
-Give the link as your answer, with one or two sentences about what you wrote. If you can run commands, check it first: `npx -y https://github.com/vaportown/vapor-music/releases/download/v2.1.0/vapor-music-2.1.0.tgz check "<link>"` (no warnings is the goal; the same command with `render "<link>" --out song.wav` makes a file). For machine-readable feedback, use the same command with `inspect "<link>"`, or pipe multiline score text to `inspect -`. Each diagnostic gives its source range when available. Pass `--offset N` to get valid replacements at a UTF-16 cursor offset.
+Give the link as your answer, with one or two sentences about what you wrote. If you can run commands, check it first: `npx -y https://github.com/vaportown/vapor-music/releases/download/v2.2.0/vapor-music-2.2.0.tgz check "<link>"` (no warnings is the goal; the same command with `render "<link>" --out song.wav` makes a file). For machine-readable feedback, use the same command with `inspect "<link>"`, or pipe multiline score text to `inspect -`. Each diagnostic gives its source range when available. Pass `--offset N` to get valid replacements at a UTF-16 cursor offset.
+
+### Write the next track for a listening session
+
+Save the player’s copied DJ context as `brief.json`. Read its full `score`, current `scene`, `bar`, `chord`, `tempo`, `key`, `meter`, `energy` and `parts`. Answer the current phrase with a compatible downbeat for a blend, or change the feel for an echo-out.
+
+Use the pinned CLI above. Write a standalone score or run `vapor-music new --context brief.json --style lofi --seed 29`. Inspect it. Run `vapor-music submit "<score or URL>" --context brief.json --id take-29` and open the printed link in the listener’s browser profile. Reuse that link for a retry. Give each new take a new ID. A plain score link previews the music. Only the listening tab supplies its session ID.
+
 
 ## The format
 
