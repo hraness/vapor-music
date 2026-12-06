@@ -33,3 +33,8 @@ await sound.prepare([hand]);
 sound.bar(hand,.1);
 sound.close();
 void [instrument('drum-kit'), upperChord, bytes, saved, next];
+
+import {analyzeScore, completeScore, tokenizeScore, type SourceRange} from 'vapor-music/language';
+const buffer = 'v19/keys:epiano';
+const editorRanges: SourceRange[] = [...tokenizeScore(buffer), ...analyzeScore(buffer).symbols, completeScore(buffer, buffer.length)];
+void editorRanges;

@@ -32,8 +32,10 @@ const instead = word => word === 'cut' || word === 'res' || word === 'env' ? '; 
   : word === 'det' || word === 'uni' ? '; cho thickens any instrument' : word === 'vib' ? '; wow bends any instrument' : '; that instrument has no such control';
 
 /** Warnings about words a score uses that the language does not have. */
-export function lint(track) {
-  const warnings = [], warn = message => { if (!warnings.includes(message)) warnings.push(message); };
+export function lint(track, options) {
+  const warnings = [], warn = (message, where) => {
+    if (!warnings.includes(message)) { warnings.push(message); options?.onWarning?.(message, where); }
+  };
   const transitions = Object.keys(transitionWords);
   for (const [bus, words] of Object.entries(busWords)) for (const {name, args} of track[bus] ?? []) {
     if (words.includes(name)) {
@@ -53,8 +55,8 @@ export function lint(track) {
     const entry = instrument(part.inst);
     if (entry?.kind === 'kit') kits.add(part.id);
     for (const {name} of part.params) {
-      if (!partWords.includes(name)) warn(`${part.id}: “${name}” is not an effect or a setting` + meant(name, partWords));
-      else if (entry && shapers[name] && !shaperChanges(entry.id, name)) warn(`${part.id}: “${name}” does not change a ${entry.id}` + instead(name));
+      if (!partWords.includes(name)) warn(`${part.id}: “${name}” is not an effect or a setting` + meant(name, partWords), {part: part.id, parameter: name});
+      else if (entry && shapers[name] && !shaperChanges(entry.id, name)) warn(`${part.id}: “${name}” does not change a ${entry.id}` + instead(name), {part: part.id, parameter: name});
     }
   }
   const ids = new Set(track.parts.map(part => part.id));
@@ -67,26 +69,26 @@ export function lint(track) {
       if (field.sub === null) {
         if (field.target === 'into') for (const word of field.value.split('.')) {
           const stem = /^([a-z]+)\d*$/.exec(word)?.[1];
-          if (word && word !== 'none' && (!stem || !transitions.includes(stem))) warn(`Scene ${scene.name}: into:${word} is not a transition` + meant(word, transitions));
+          if (word && word !== 'none' && (!stem || !transitions.includes(stem))) warn(`Scene ${scene.name}: into:${word} is not a transition` + meant(word, transitions), {field});
         }
         continue;
       }
       if (!ids.has(field.target)) continue;                       // perform already reports a part with no seat
       if (kits.has(field.target) && lane(field.sub)) continue;
       const seat = instrument(track.parts.find(part => part.id === field.target).inst);
-      if (seat && shapers[field.sub] && field.value !== '.' && !shaperChanges(seat.id, field.sub)) warn(`Scene ${scene.name}: ${field.target}.${field.sub} does not change a ${seat.id}` + instead(field.sub));
+      if (seat && shapers[field.sub] && field.value !== '.' && !shaperChanges(seat.id, field.sub)) warn(`Scene ${scene.name}: ${field.target}.${field.sub} does not change a ${seat.id}` + instead(field.sub), {field});
       if (!partWords.includes(field.sub))
-        warn(`Scene ${scene.name}: ${field.target}.${field.sub} is not ${kits.has(field.target) ? 'a drum lane, ' : ''}an effect or a setting` + meant(field.sub, partWords));
+        warn(`Scene ${scene.name}: ${field.target}.${field.sub} is not ${kits.has(field.target) ? 'a drum lane, ' : ''}an effect or a setting` + meant(field.sub, partWords), {field});
     }
   }
   return warnings;
 }
 
 /** Read, perform and check a score. Returns {track, performance, warnings}; throws only when the text is not a score at all. */
-export function check(score) {
-  const track = typeof score === 'string' ? parseTrack(score) : score, performance = perform(track);
+export function check(score, options) {
+  const track = typeof score === 'string' ? parseTrack(score, options) : score, performance = perform(track, options);
   const warnings = [...performance.warnings];
-  for (const warning of lint(track)) if (!warnings.includes(warning)) warnings.push(warning);
+  for (const warning of lint(track, options)) if (!warnings.includes(warning)) warnings.push(warning);
   if (!performance.events.length) warnings.push('Nothing plays: no scene gives any part notes');
   return {track, performance, warnings};
 }

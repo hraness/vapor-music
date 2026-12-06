@@ -176,3 +176,24 @@ const fresh = generate({style: 'club', with: 'jazz', seed: 7});
 ```
 
 The package is three layers that can be used alone: `vapor-music/track` (text ↔ notes), `vapor-music/audio` (notes → samples), `vapor-music/compose` (ideas → text). See the [README](../README.md).
+
+### Editors and agent authors
+
+`vapor-music/language` accepts a compact score, a full listening URL, or a multiline editor buffer. On separate lines write the version, settings, parts and scenes. Indent fields to continue a scene. The returned `score` joins the lines for playback and sharing.
+
+```js
+import {tokenizeScore, analyzeScore, completeScore} from 'vapor-music/language';
+
+const source = 'v19.First-Light\nkeys:epiano\nIntro=chords:C,F\n  keys:~stabs';
+const tokens = tokenizeScore(source);            // cheap enough to run while typing
+const {symbols, diagnostics} = analyzeScore(source);
+const offset = source.indexOf('epiano') + 2;
+const completion = completeScore(source, offset);
+// {from: 21, to: 27, options: [{label: 'epiano', detail: 'Tine electric piano · keys'}]}
+```
+
+All locations are zero-based UTF-16 offsets into the **original** input, with an exclusive end. Use `source.slice(from, to)` to display a range or `textarea.setSelectionRange(from, to)` to navigate there. Locations account for URL prefixes, percent escapes, indentation and CRLF. Tokens are sorted and non-overlapping. Gaps, including layout whitespace, can be rendered as ordinary text.
+
+Symbols identify part and scene declarations in writing order. Diagnostics come from the same parser, performance and lint checks as `check()`. Run analysis after a pause in typing or in a worker for a long piece. Both location fields are `null` for a whole-score finding or a warning without a reliable location. Completion uses the current instrument catalog, declared parts and scenes, scene fields and idioms. It filters by the prefix before the caret. Replace the entire range with the selected label.
+
+Agents can pipe a buffer to `vapor-music inspect -`, or pass a quoted listening URL. Add `--offset N` to include a `completion` object for a cursor position. Stdout is one JSON object with `score`, `tokens`, `symbols` and `diagnostics`. An unreadable score returns an error diagnostic in the object. The command exits successfully when it returns analysis, including when it finds errors. Invalid command arguments exit with status 1.
