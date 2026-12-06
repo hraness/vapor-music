@@ -43,7 +43,7 @@ function stage() {
       return {length, sampleRate, getChannelData: ch=>data[ch]};
     },
     createBufferSource() {
-      const s={...node(), start(t) { this.when=t; }, stop() { this.stopped=true; }};
+      const s={...node(), start(t, offset=0) { this.when=t; this.offset=offset; }, stop() { this.stopped=true; }};
       this.sources.push(s); return s;
     },
     advance(time) {
@@ -56,7 +56,7 @@ function stage() {
       let sample=0;
       for (const s of this.sources) {
         if (!s.target || s.stopped || t < s.when || !s.buffer) continue;
-        let position=Math.floor((t-s.when)*rate);
+        let position=Math.floor((t-s.when+s.offset)*rate);
         if(s.loop) position%=s.buffer.length;
         if(position>=s.buffer.length) continue;
         let gain=1, n=s.target;
@@ -197,5 +197,26 @@ test('cancelling in an audible overlap keeps the outgoing clock and ignores reti
     assert.equal(p.text, source);
     assert.equal(p.transitionState, null);
     assert.deepEqual(s.events.map(e => e.phase), ['preparing', 'scheduled', 'mixing', 'cancelled']);
+  } finally { p.dispose(); }
+});
+
+test('late echo prints decaying half-beat taps from the guard even after the original renderer ended', async () => {
+  const s = stage(), p = s.playback;
+  try {
+    await s.start();
+    const cue = plan('echo', {at: .75, duration: .6});
+    const handoff = p.transition(next, cue);
+    s.workers[0].send('end', {at: 2, epoch: 0});
+    s.context.advance(2.7);
+    await new Promise(resolve => setTimeout(resolve, 150));
+    s.workers[1].chunk(incoming, .25, 2);
+    const actual = p.transitionState.plan;
+    const tap = s.context.sources.find(source => !source.loop && source.buffer.length === Math.round(.6 * rate));
+    const printed = tap.buffer.getChannelData(0);
+    const i = Math.round(.12 * rate);
+    assert(Math.abs(printed[i]) > 1e-5);
+    assert(Math.abs(printed[i+rate/4]/printed[i] - .58) < 1e-4);
+    s.context.advance(.06 + actual.at + actual.duration + .001);
+    assert.equal((await handoff).status, 'complete');
   } finally { p.dispose(); }
 });

@@ -17,13 +17,15 @@ const echoLevel = (seconds, duration) => .30 * smooth(seconds / .06) * smooth((d
 
 // Repeat the outgoing half-beat into the incoming downbeat. Taps are printed
 // into a bounded buffer; no feedback network survives cancellation or handoff.
-function echoBuffer(ctx, sample, duration, rate) {
+function echoBuffer(ctx, sample, phase, beat, duration, rate) {
+  const tap = Math.max(1, Math.round(beat * rate / 2));
   const buffer = ctx.createBuffer(2, Math.max(1, Math.round(duration * rate)), rate);
   for (let ch = 0; ch < 2; ch++) {
     const pcm = sample.getChannelData(ch), wet = buffer.getChannelData(ch);
+    const from = ((phase - tap) % pcm.length + pcm.length) % pcm.length;
     for (let i = 0; i < wet.length; i++) {
-      const repeat = Math.floor(i / pcm.length);
-      wet[i] = pcm[i % pcm.length] * (.58 ** repeat) * echoLevel(i / rate, duration);
+      const repeat = Math.floor(i / tap);
+      wet[i] = pcm[(from + i % tap) % pcm.length] * (.58 ** repeat) * echoLevel(i / rate, duration);
     }
   }
   return buffer;
@@ -154,8 +156,10 @@ export function createDJPlayback(options, createDeck, rate) {
     gain.gain.value = 0; ramp(gain.gain, 0, 1, at, Math.max(.001, when - at));
     reset(current.input.gain, 1);
     ramp(current.input.gain, 1, 0, at, Math.max(.001, when - at));
-    source.start(at);
-    j.guard = {source, gain, when: at, end: limit, seconds: prefix.length / rate};
+    const length = prefix.length / rate;
+    // The wrap lands on the cue itself. The tiny overlap before it plays the end of the phrase.
+    source.start(at, Math.max(0, length - (when - at)));
+    j.guard = {source, gain, when: at, downbeat: when, end: limit, seconds: length};
   }
   function finish(status, message, replacing = false) {
     const j = job;
@@ -214,9 +218,12 @@ export function createDJPlayback(options, createDeck, rate) {
     j.start = when; j.end = when + j.plan.duration;
     j.phase = 'scheduled';
     if (j.plan.strategy === 'echo') {
-      const sample = out.captureLoop(Math.min(at, out.bufferedTo), beat / 2) ?? j.guard?.source.buffer;
+      // Echo the phrase actually heard, including a guard already carrying the mix.
+      const guard = j.guard && j.guard.when <= when ? j.guard : null;
+      const sample = guard?.source.buffer ?? out.captureLoop(Math.min(at, out.bufferedTo), beat / 2);
       if (sample) {
-        j.echo = ctx.createBufferSource(); j.echo.buffer = echoBuffer(ctx, sample, j.plan.duration, rate);
+        const phase = guard ? Math.round((when - guard.downbeat) * rate) : sample.length;
+        j.echo = ctx.createBufferSource(); j.echo.buffer = echoBuffer(ctx, sample, phase, beat, j.plan.duration, rate);
         j.echo.connect(master); j.echo.start(when);
       } else j.plan = {...j.plan, strategy: 'cut', reason: 'No preceding audio was available for an echo'};
     }
@@ -246,7 +253,7 @@ export function createDJPlayback(options, createDeck, rate) {
   return {
     get time() {
       const g = job?.guard;
-      return g && g.when <= ctx.currentTime ? g.end - g.seconds + (ctx.currentTime - g.when) % g.seconds : current.deck.time;
+      return g && g.downbeat <= ctx.currentTime ? g.end - g.seconds + (ctx.currentTime - g.downbeat) % g.seconds : current.deck.time;
     },
     get playing() { return current.deck.playing || !!job?.guard; },
     get ended() { return !job && current.deck.ended; },
